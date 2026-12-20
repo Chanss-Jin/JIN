@@ -15,6 +15,17 @@ android {
         versionName = "1.0.3"
     }
 
+    signingConfigs {
+        getByName("debug") {
+            // CI에서 복원한 고정 서명키(~/.android/debug.keystore)를 명시적으로 사용한다.
+            // AGP는 XDG_CONFIG_HOME(~/.config)을 우선하므로 기본 위치 추론 대신 직접 경로를 지정한다.
+            val fixedKeystore = file("${System.getProperty("user.home")}/.android/debug.keystore")
+            if (fixedKeystore.exists()) {
+                storeFile = fixedKeystore
+            }
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = false
