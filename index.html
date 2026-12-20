@@ -1,0 +1,3505 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#f6f3ec" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" href="icon.svg" type="image/svg+xml" />
+  <link rel="icon" href="icon-192.png" type="image/png" sizes="192x192" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>매일 출석체크 스탬프 보드</title>
+  <style>
+    :root {
+      --bg: #f6f3ec;
+      --surface: #fffdf8;
+      --surface-2: #efeae0;
+      --ink: #1e1d1a;
+      --muted: #6f6a61;
+      --border: #e2dacb;
+      --accent: #e04f33;
+      --accent-soft: rgba(224, 79, 51, 0.12);
+      --done-bg: #eef7f1;
+      --done-border: #8ec9a4;
+      --done-ink: #18794e;
+      --shadow: 0 2px 10px rgba(30, 29, 26, 0.05);
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #151412;
+        --surface: #1f1d1a;
+        --surface-2: #2a2723;
+        --ink: #f3efe7;
+        --muted: #a69f94;
+        --border: #36322c;
+        --accent: #ff6b4a;
+        --accent-soft: rgba(255, 107, 74, 0.16);
+        --done-bg: #162920;
+        --done-border: #2c6e4d;
+        --done-ink: #5dd39e;
+        --shadow: 0 2px 12px rgba(0, 0, 0, 0.35);
+      }
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      line-height: 1.45;
+      overflow-x: hidden;
+    }
+
+    .wrap {
+      max-width: 820px;
+      margin: 0 auto;
+      padding: 18px 16px calc(104px + env(safe-area-inset-bottom));
+    }
+
+    /* Header Card */
+    .hero {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 18px 18px 16px;
+      box-shadow: var(--shadow);
+      margin-bottom: 14px;
+    }
+
+    .hero-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+    }
+
+    .title {
+      font-family: 'Jua', 'Pretendard', sans-serif;
+      font-size: 24px;
+      font-weight: 400;
+      margin: 0;
+      letter-spacing: -0.02em;
+    }
+
+    .date-badge {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      color: var(--muted);
+      background: var(--surface-2);
+      padding: 5px 10px;
+      border-radius: 999px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .stats-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      margin-top: 14px;
+      gap: 10px;
+    }
+
+    .big-count {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 28px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .big-count span {
+      font-size: 15px;
+      font-weight: 500;
+      color: var(--muted);
+    }
+
+    .pct-pill {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--accent);
+      background: var(--accent-soft);
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+
+    .pct-pill.all-done {
+      color: var(--done-ink);
+      background: var(--done-bg);
+    }
+
+    .progress-track {
+      height: 10px;
+      background: var(--surface-2);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 10px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--accent), #f59e0b);
+      border-radius: 999px;
+      transition: width 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .progress-fill.all-done {
+      background: linear-gradient(90deg, #18794e, #34d399);
+    }
+
+    /* Controls */
+    .controls {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 12px;
+      min-width: 0;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      min-width: 0;
+      scrollbar-width: none;
+    }
+    .tabs::-webkit-scrollbar { display: none; }
+
+    .tab-btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 600;
+      padding: 7px 13px;
+      border-radius: 999px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.15s ease;
+    }
+
+    .tab-btn.active {
+      background: var(--ink);
+      color: var(--surface);
+      border-color: var(--ink);
+    }
+
+    .add-toggle {
+      border: 1px dashed var(--border);
+      background: transparent;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 600;
+      padding: 7px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .add-toggle.active {
+      background: var(--ink);
+      color: var(--surface);
+      border-style: solid;
+      border-color: var(--ink);
+    }
+    .ctrl-right {
+      display: flex;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .order-btns {
+      display: none;
+      gap: 4px;
+      margin-top: 8px;
+    }
+    .reorder-mode .order-btns {
+      display: flex;
+    }
+    .reorder-mode .open-link {
+      display: none !important;
+    }
+    .ord-btn {
+      flex: 1;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--ink);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 5px 0;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    .ord-btn:active {
+      background: var(--border);
+    }
+    .card.drag-ready {
+      transform: scale(1.04);
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.2);
+      z-index: 20;
+      opacity: 0.92;
+      transition: transform 0.12s ease, box-shadow 0.12s ease;
+    }
+    .card.drag-over {
+      outline: 2.5px dashed var(--accent);
+      outline-offset: -3px;
+      transform: scale(0.97);
+    }
+    body.dragging-card {
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    .cat-ord-btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+      width: 26px;
+      height: 26px;
+      border-radius: 6px;
+      cursor: pointer;
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Add form */
+    .add-box {
+      display: none;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 12px;
+      margin-bottom: 12px;
+      gap: 8px;
+    }
+
+    .add-box.open {
+      display: flex;
+      flex-wrap: wrap;
+    }
+
+    .add-box input, .add-box select {
+      flex: 1 1 120px;
+      min-width: 0;
+      padding: 9px 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--bg);
+      color: var(--ink);
+      font-size: 14px;
+      font-family: inherit;
+    }
+
+    .add-submit {
+      padding: 9px 16px;
+      border: none;
+      border-radius: 10px;
+      background: var(--accent);
+      color: #fff;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    /* Stamp Grid */
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    @media (min-width: 600px) {
+      .grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+    }
+
+    .card {
+      --cat-color: #64748b;
+      position: relative;
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-left: 4px solid var(--cat-color);
+      border-radius: 16px;
+      padding: 14px 13px;
+      cursor: pointer;
+      user-select: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 92px;
+      box-shadow: var(--shadow);
+      transition: transform 0.12s ease, background 0.2s ease, border-color 0.2s ease;
+    }
+
+    .card:active {
+      transform: scale(0.97);
+    }
+
+    .card.done {
+      background: var(--done-bg);
+      border-color: var(--done-border);
+      border-left-color: var(--cat-color);
+    }
+
+    .card-cat {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--cat-color);
+      background: color-mix(in srgb, var(--cat-color) 13%, transparent);
+      padding: 2px 7px;
+      border-radius: 999px;
+      margin-bottom: 5px;
+    }
+
+    .cat-bar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      margin-bottom: 12px;
+      padding-bottom: 2px;
+    }
+    .cat-bar::-webkit-scrollbar { display: none; }
+
+    .cat-pill {
+      --cat-color: #64748b;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 6px 11px;
+      border-radius: 999px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: all 0.15s ease;
+    }
+    .cat-pill .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--cat-color);
+      flex-shrink: 0;
+    }
+    .cat-pill.active {
+      background: var(--cat-color);
+      border-color: var(--cat-color);
+      color: #fff;
+    }
+    .cat-pill.active .dot {
+      background: #fff;
+    }
+    .cat-pill.all-pill.active {
+      background: var(--ink);
+      border-color: var(--ink);
+      color: var(--surface);
+    }
+    .cat-edit-btn {
+      border: 1px dashed var(--border);
+      background: transparent;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 6px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .cat-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 45vh;
+      overflow-y: auto;
+      margin-bottom: 12px;
+    }
+    .cat-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 10px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+    }
+    .cat-row input[type="text"] {
+      flex: 1;
+      min-width: 0;
+      padding: 6px 8px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--surface);
+      color: var(--ink);
+      font-size: 13.5px;
+      font-family: inherit;
+    }
+    .cat-color-btn {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      border: 2px solid var(--surface);
+      box-shadow: 0 0 0 1px var(--border);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .cat-del-btn {
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font-size: 16px;
+      padding: 2px 6px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .palette-row {
+      display: flex;
+      gap: 7px;
+      flex-wrap: wrap;
+      margin: 8px 0 12px;
+    }
+    .pal-dot {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      border: 2px solid transparent;
+      cursor: pointer;
+    }
+    .pal-dot.on {
+      outline: 2px solid var(--ink);
+      outline-offset: 2px;
+    }
+    .cat-add-row {
+      display: flex;
+      gap: 6px;
+    }
+    .cat-add-row input {
+      flex: 1;
+      min-width: 0;
+      padding: 9px 10px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--bg);
+      color: var(--ink);
+      font-size: 13.5px;
+      font-family: inherit;
+    }
+
+    .card-name {
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      padding-right: 26px;
+      word-break: keep-all;
+    }
+
+    .card-meta {
+      margin-top: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+
+    .card.done .card-meta {
+      color: var(--done-ink);
+      font-weight: 600;
+    }
+
+    .open-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      padding: 4px 9px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      color: var(--ink);
+      font-size: 11px;
+      font-weight: 700;
+      text-decoration: none;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .card.done .open-link {
+      background: rgba(24, 121, 78, 0.14);
+      color: var(--done-ink);
+    }
+
+    /* Stamp SVG */
+    .stamp {
+      position: absolute;
+      right: 10px;
+      top: 10px;
+      width: 34px;
+      height: 34px;
+      color: var(--muted);
+      opacity: 0.16;
+      transform: rotate(-10deg) scale(0.9);
+      transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.18s ease;
+      pointer-events: none;
+    }
+
+    .card.done .stamp {
+      color: #18794e;
+      opacity: 1;
+      transform: rotate(-12deg) scale(1);
+    }
+
+    /* Month summary */
+    .month-card {
+      margin-top: 16px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 15px 16px;
+      box-shadow: var(--shadow);
+    }
+
+    .month-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+
+    .month-title {
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .month-total {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+
+    .cal-dots {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: 6px;
+    }
+
+    .cal-day {
+      aspect-ratio: 1 / 1;
+      border-radius: 8px;
+      background: var(--surface-2);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .cal-day.today {
+      outline: 2px solid var(--accent);
+      outline-offset: -2px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .cal-day.lv1 { background: rgba(24, 121, 78, 0.18); color: var(--ink); }
+    .cal-day.lv2 { background: rgba(24, 121, 78, 0.42); color: var(--ink); }
+    .cal-day.lv3 { background: #18794e; color: #fff; font-weight: 700; }
+
+    /* Edit Modal */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.45);
+      z-index: 50;
+      align-items: flex-end;
+      justify-content: center;
+      padding: 16px 16px calc(20px + env(safe-area-inset-bottom));
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-sheet {
+      width: 100%;
+      max-width: 460px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 18px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+    }
+
+    .modal-title {
+      font-size: 16px;
+      font-weight: 700;
+      margin: 0 0 12px;
+    }
+
+    .modal-field {
+      margin-bottom: 10px;
+    }
+
+    .modal-field label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .modal-field input, .modal-field select {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--bg);
+      color: var(--ink);
+      font-size: 14px;
+      font-family: inherit;
+    }
+
+    .modal-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 14px;
+    }
+
+    .btn-ghost {
+      flex: 1;
+      padding: 10px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: transparent;
+      color: var(--ink);
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-danger {
+      padding: 10px 14px;
+      border: 1px solid rgba(224, 79, 51, 0.35);
+      border-radius: 10px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-primary {
+      flex: 1.4;
+      padding: 10px;
+      border: none;
+      border-radius: 10px;
+      background: var(--accent);
+      color: #fff;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .empty-msg {
+      grid-column: 1 / -1;
+      text-align: center;
+      padding: 28px 12px;
+      color: var(--muted);
+      font-size: 14px;
+      background: var(--surface);
+      border-radius: 16px;
+      border: 1px dashed var(--border);
+    }
+
+    .sync-banner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--accent-soft);
+      border: 1px solid rgba(224, 79, 51, 0.25);
+      border-radius: 14px;
+      padding: 10px 12px;
+      margin-bottom: 12px;
+      font-size: 12.5px;
+      color: var(--ink);
+    }
+
+    .sync-banner.show {
+      display: flex;
+    }
+
+    .sync-btn {
+      flex-shrink: 0;
+      padding: 6px 11px;
+      border-radius: 999px;
+      background: var(--accent);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 700;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+
+    .weekday-badge {
+      display: inline-block;
+      margin-left: 6px;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      color: var(--muted);
+      vertical-align: middle;
+    }
+
+    .sched-toggle {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .sched-opt {
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1.5px solid var(--border);
+      background: var(--surface-2);
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: center;
+      font-family: inherit;
+    }
+
+    .sched-opt.on {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .weekend-rest {
+      margin-top: 14px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 12px 14px;
+    }
+
+    .weekend-rest-toggle {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: none;
+      border: 0;
+      padding: 2px 0;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: inherit;
+    }
+
+    .weekend-rest-grid {
+      display: none;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-top: 12px;
+      opacity: 0.72;
+    }
+
+    .weekend-rest.open .weekend-rest-grid {
+      display: grid;
+    }
+
+    @media (min-width: 600px) {
+      .weekend-rest-grid {
+        grid-template-columns: repeat(3, 1fr);
+      }
+    }
+
+    .time-badge {
+      display: inline-block;
+      margin-left: 5px;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: rgba(217, 119, 6, 0.14);
+      color: #d97706;
+      vertical-align: middle;
+    }
+
+    .card.time-locked {
+      opacity: 0.65;
+    }
+
+    .time-row {
+      display: grid;
+      grid-template-columns: 1fr auto auto;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .steps-card {
+      background: var(--card);
+      border: 1.5px solid var(--border);
+      border-radius: 18px;
+      padding: 16px;
+      margin-bottom: 14px;
+      box-shadow: var(--shadow);
+    }
+
+    .steps-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .steps-title {
+      font-size: 15px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .steps-month {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--muted);
+    }
+
+    .steps-body {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 14px;
+      border-radius: 14px;
+      border: 1.5px solid var(--border);
+      background: var(--bg);
+      cursor: pointer;
+      user-select: none;
+      transition: border-color 0.15s, background 0.15s;
+    }
+
+    .steps-body.done {
+      border-color: rgba(22, 163, 74, 0.45);
+      background: rgba(22, 163, 74, 0.08);
+    }
+
+    .steps-check-title {
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .steps-check-sub {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .steps-badge {
+      font-size: 13px;
+      font-weight: 800;
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1.5px solid var(--border);
+      color: var(--muted);
+      background: var(--card);
+      white-space: nowrap;
+    }
+
+    .steps-body.done .steps-badge {
+      border-color: #16a34a;
+      background: #16a34a;
+      color: #fff;
+    }
+
+    .steps-alarm-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px dashed var(--border);
+      flex-wrap: wrap;
+    }
+
+    .steps-alarm-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    .steps-alarm-input {
+      border: 1.5px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 5px 8px;
+      font-size: 13px;
+      font-weight: 700;
+      font-family: inherit;
+    }
+
+    .steps-sync-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 6px 11px;
+      border-radius: 999px;
+      border: 1.5px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      text-decoration: none;
+    }
+
+    .steps-sync-link.pending {
+      border-color: #2563eb;
+      background: rgba(37, 99, 235, 0.12);
+      color: #2563eb;
+    }
+
+    .steps-sub-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .steps-sub-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1.5px solid var(--border);
+      background: var(--bg);
+      cursor: pointer;
+      user-select: none;
+      transition: border-color 0.15s, background 0.15s;
+    }
+
+    .steps-sub-item.done {
+      border-color: rgba(22, 163, 74, 0.45);
+      background: rgba(22, 163, 74, 0.08);
+    }
+
+    .steps-sub-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .steps-sub-dot {
+      width: 20px;
+      height: 20px;
+      border-radius: 999px;
+      border: 2px solid var(--border);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      font-weight: 800;
+      color: transparent;
+      flex-shrink: 0;
+    }
+
+    .steps-sub-item.done .steps-sub-dot {
+      border-color: #16a34a;
+      background: #16a34a;
+      color: #fff;
+    }
+
+    .steps-sub-name {
+      font-size: 14px;
+      font-weight: 700;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .steps-sub-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .steps-sub-del, .steps-sub-edit {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 13px;
+      padding: 2px 5px;
+      cursor: pointer;
+    }
+
+    .steps-edit-box {
+      display: grid;
+      grid-template-columns: 1fr auto auto;
+      gap: 6px;
+      padding: 8px 10px;
+      border-radius: 12px;
+      border: 1.5px solid #2563eb;
+      background: var(--bg);
+    }
+
+    .steps-edit-box input {
+      min-width: 0;
+      border: 1.5px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 6px 8px;
+      font-size: 13px;
+      font-family: inherit;
+    }
+
+    .steps-edit-box .steps-edit-url {
+      grid-column: 1 / -1;
+    }
+
+    .steps-edit-save {
+      border: none;
+      background: #2563eb;
+      color: #fff;
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .steps-edit-cancel {
+      border: 1.5px solid var(--border);
+      background: var(--card);
+      color: var(--muted);
+      border-radius: 8px;
+      padding: 6px 9px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .steps-add-row {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 6px;
+      margin-bottom: 4px;
+    }
+
+    .steps-add-row .steps-add-url {
+      grid-column: 1 / -1;
+    }
+
+    .steps-add-input {
+      flex: 1;
+      min-width: 0;
+      border: 1.5px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 7px 10px;
+      font-size: 13px;
+      font-family: inherit;
+    }
+
+    .steps-add-btn {
+      border: none;
+      background: var(--text);
+      color: var(--bg);
+      border-radius: 10px;
+      padding: 7px 12px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .toast-msg {
+      position: fixed;
+      left: 50%;
+      bottom: calc(96px + env(safe-area-inset-bottom));
+      transform: translateX(-50%) translateY(12px);
+      background: rgba(15, 23, 42, 0.9);
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s, transform 0.2s;
+      z-index: 200;
+      white-space: nowrap;
+    }
+
+    .toast-msg.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .seq-bar {
+      position: fixed;
+      right: 16px;
+      bottom: calc(220px + env(safe-area-inset-bottom));
+      z-index: 90;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 6px;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    .seq-bar.dragging .seq-square {
+      transform: scale(1.06);
+      box-shadow: 0 14px 32px rgba(37, 99, 235, 0.5);
+      outline: 3px solid rgba(255, 255, 255, 0.8);
+    }
+    .seq-sub-row {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .seq-sub-btn {
+      min-height: 28px;
+      padding: 0 9px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.12);
+    }
+    .seq-square {
+      position: relative;
+      width: 92px;
+      height: 92px;
+      border-radius: 22px;
+      overflow: hidden;
+      background: #2563eb;
+      color: #fff;
+      box-shadow: 0 10px 26px rgba(37, 99, 235, 0.38);
+      transition: transform 0.12s ease;
+      touch-action: none;
+    }
+    .seq-square:active {
+      transform: scale(0.95);
+    }
+    .seq-square.is-empty {
+      background: var(--surface);
+      color: var(--ink);
+      border: 1.5px solid var(--border);
+      box-shadow: 0 8px 22px rgba(15, 23, 42, 0.14);
+      cursor: pointer;
+    }
+    #seqBtnHost {
+      position: absolute;
+      inset: 0;
+    }
+    .seq-open-btn {
+      display: none;
+      width: 100%;
+      height: 100%;
+      text-decoration: none;
+      color: transparent;
+      font-size: 1px;
+    }
+    .seq-open-btn.active {
+      display: block;
+    }
+    .seq-square-overlay {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 8px 6px;
+      text-align: center;
+      gap: 3px;
+    }
+    .seq-meta {
+      font-size: 10px;
+      font-weight: 700;
+      opacity: 0.85;
+      line-height: 1.1;
+    }
+    .seq-title {
+      font-size: 12px;
+      font-weight: 800;
+      line-height: 1.2;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      word-break: keep-all;
+    }
+    .seq-cta {
+      font-size: 10px;
+      font-weight: 800;
+      opacity: 0.92;
+      margin-top: 1px;
+    }
+  
+    #syncBanner, #stepsSyncBanner, #stepsSyncLink { display: none !important; }
+
+  </style>
+</head>
+<body>
+<script>
+(function() {
+  try {
+    var SEED_FLAG = '__standalone_seeded_20261220_v1';
+    if (!localStorage.getItem(SEED_FLAG)) {
+      var initialData = {"apps_order": "[\"c_1796629401829\",\"monimo\",\"c_cherrywalk\",\"tiktok\",\"tmembership\",\"okcashbag\",\"lstamp\",\"c_1796629450220\",\"uplusone\",\"lotteon\",\"emart\",\"ohouse\",\"damoum\",\"c_1796642956166\",\"c_1796634747875\",\"c_1796630067997\",\"c_kb_checkin\",\"c_kbpay\",\"c_1796712310802\",\"c_thehyundai_hi\",\"c_1796636107486\",\"supersol\",\"c_1796634823986\",\"c_1796634961762\",\"c_1796635006198\",\"c_1796635067575\",\"c_shinhancard_quiz\",\"c_samsungfire_lounge\",\"lgmembership\",\"c_1796635039575\",\"c_1796635113647\",\"c_1796635137979\"]", "cats_config": "[{\"name\":\"출석체크\",\"color\":\"#2563eb\"},{\"name\":\"키우기\",\"color\":\"#16a34a\"},{\"name\":\"퀴즈·게임\",\"color\":\"#d97706\"},{\"name\":\"필수!!리워드\",\"color\":\"#db2777\"},{\"name\":\"이벤트\",\"color\":\"#9333ea\"}]", "seq_fab_pos": "{\"left\":22.966522216796875,\"top\":437.0491027832031}", "steps_items": "[{\"id\":\"s_1797559446267\",\"name\":\"KB\",\"url\":\"https://mnbank2.kbstar.com/mquics?asfilecode=1040094&page=D019873\"},{\"id\":\"s_monimo_walk\",\"name\":\"모니모 걷기\",\"url\":\"https://deeplink.monimo.com/api/v1/click/z6oVFztxXEOQJrGkMGjEcQ?deeplink_custom_path=monimoapp%3A%2F%2Fadbrix%3FGNB%3D3000\"}]", "hidden_app:cu": "1", "steps_alarm_time": "22:00", "hidden_app:paybooc": "1", "override_app:damoum": "{\"name\":\"다모음\",\"cat\":\"출석체크\",\"url\":\"https://web-damoum.danalpay.com/roulette/\"}", "override_app:lstamp": "{\"name\":\"롯데온 엘스탬프\",\"cat\":\"필수!!리워드\",\"url\":\"https://on.lotteon.com/ht0grmx\"}", "override_app:monimo": "{\"name\":\"모니머니\",\"cat\":\"필수!!리워드\",\"url\":\"https://deeplink.monimo.com/api/v1/click/z6oVFztxXEOQJrGkMGjEcQ?deeplink_custom_path=monimoapp%3A%2F%2Fadbrix%3FGNB%3D3000%26url%3Dhttps%253A%252F%252Fm.monimo.com%252Fmonimo%252Fbenefit%252Fmission%252FPGIFPMCBenefitMissionStoreMain001\",\"weekdayOnly\":false,\"openTime\":\"10:00\"}", "override_app:tiktok": "{\"name\":\"틱톡 출첵\",\"cat\":\"필수!!리워드\",\"url\":\"https://snssdk473824.onelink.me/4P4E?af_dp=snssdk473824%3A%2F%2Fwebview%3Furl%3Dhttps%253A%252F%252Finapp.tiktokv.com%252Ffalcon%252Fincentive_campaign%252Fgold_coin.html%253Fshould_full_screen%253D1%2526hide_nav_bar%253D1%2526__status_bar%253Dtrue\"}", "stamp:2026-12-07:cu": "1", "steps_alarm_applied": "22:00", "override_app:c_kbpay": "{\"name\":\"KB Pay\",\"cat\":\"출석체크\",\"url\":\"https://m.kbcard.com/CMN/DVIEW/MOAMCXHCOFNC0010?appHm=kbpay&reUrl=/\",\"weekdayOnly\":false,\"openTime\":\"10:00\"}", "override_app:supersol": "{\"name\":\"SOL 코스피종가\",\"cat\":\"퀴즈·게임\",\"url\":\"https://nsol.shinhan.com/link.html?pr_id=SP0501H0031F02&code=UBWN1KD\",\"weekdayOnly\":true}", "seq_passed:2026-12-19": "[\"monimo\",\"c_kbpay\",\"c_thehyundai_hi\"]", "seq_passed:2026-12-20": "[\"c_1796629450220\",\"c_1796636107486\",\"c_samsungfire_lounge\"]", "steps_done:2026-12-18": "1", "steps_done:2026-12-19": "1", "stamp:2026-12-07:emart": "1", "stamp:2026-12-08:emart": "1", "stamp:2026-12-09:emart": "1", "stamp:2026-12-10:emart": "1", "stamp:2026-12-11:emart": "1", "stamp:2026-12-12:emart": "1", "stamp:2026-12-13:emart": "1", "stamp:2026-12-14:emart": "1", "stamp:2026-12-15:emart": "1", "stamp:2026-12-16:emart": "1", "stamp:2026-12-17:emart": "1", "stamp:2026-12-18:emart": "1", "stamp:2026-12-19:emart": "1", "stamp:2026-12-20:emart": "1", "stamp:2026-12-07:damoum": "1", "stamp:2026-12-07:lstamp": "1", "stamp:2026-12-07:monimo": "1", "stamp:2026-12-07:ohouse": "1", "stamp:2026-12-07:tiktok": "1", "stamp:2026-12-08:damoum": "1", "stamp:2026-12-08:lstamp": "1", "stamp:2026-12-08:monimo": "1", "stamp:2026-12-08:ohouse": "1", "stamp:2026-12-08:tiktok": "1", "stamp:2026-12-09:damoum": "1", "stamp:2026-12-09:lstamp": "1", "stamp:2026-12-09:monimo": "1", "stamp:2026-12-09:ohouse": "1", "stamp:2026-12-09:tiktok": "1", "stamp:2026-12-10:damoum": "1", "stamp:2026-12-10:lstamp": "1", "stamp:2026-12-10:monimo": "1", "stamp:2026-12-10:ohouse": "1", "stamp:2026-12-10:tiktok": "1", "stamp:2026-12-11:damoum": "1", "stamp:2026-12-11:lstamp": "1", "stamp:2026-12-11:monimo": "1", "stamp:2026-12-11:ohouse": "1", "stamp:2026-12-11:tiktok": "1", "stamp:2026-12-12:damoum": "1", "stamp:2026-12-12:lstamp": "1", "stamp:2026-12-12:monimo": "1", "stamp:2026-12-12:ohouse": "1", "stamp:2026-12-12:tiktok": "1", "stamp:2026-12-13:damoum": "1", "stamp:2026-12-13:lstamp": "1", "stamp:2026-12-13:monimo": "1", "stamp:2026-12-13:ohouse": "1", "stamp:2026-12-13:tiktok": "1", "stamp:2026-12-14:damoum": "1", "stamp:2026-12-14:lstamp": "1", "stamp:2026-12-14:monimo": "1", "stamp:2026-12-14:ohouse": "1", "stamp:2026-12-14:tiktok": "1", "stamp:2026-12-15:damoum": "1", "stamp:2026-12-15:lstamp": "1", "stamp:2026-12-15:monimo": "1", "stamp:2026-12-15:ohouse": "1", "stamp:2026-12-15:tiktok": "1", "stamp:2026-12-16:damoum": "1", "stamp:2026-12-16:lstamp": "1", "stamp:2026-12-16:monimo": "1", "stamp:2026-12-16:ohouse": "1", "stamp:2026-12-16:tiktok": "1", "stamp:2026-12-17:damoum": "1", "stamp:2026-12-17:lstamp": "1", "stamp:2026-12-17:monimo": "1", "stamp:2026-12-17:ohouse": "1", "stamp:2026-12-17:tiktok": "1", "stamp:2026-12-18:damoum": "1", "stamp:2026-12-18:lstamp": "1", "stamp:2026-12-18:monimo": "1", "stamp:2026-12-18:ohouse": "1", "stamp:2026-12-18:tiktok": "1", "stamp:2026-12-19:damoum": "1", "stamp:2026-12-19:lstamp": "1", "stamp:2026-12-19:monimo": "1", "stamp:2026-12-19:ohouse": "1", "stamp:2026-12-19:tiktok": "1", "stamp:2026-12-20:damoum": "1", "stamp:2026-12-20:lstamp": "1", "stamp:2026-12-20:ohouse": "1", "stamp:2026-12-20:tiktok": "1", "override_app:tmembership": "{\"name\":\"T멤버십\",\"cat\":\"필수!!리워드\",\"url\":\"https://m.sktmembership.co.kr/l/oIQHQr\"}", "stamp:2026-12-07:lotteon": "1", "stamp:2026-12-08:lotteon": "1", "stamp:2026-12-09:lotteon": "1", "stamp:2026-12-10:lotteon": "1", "stamp:2026-12-11:lotteon": "1", "stamp:2026-12-12:lotteon": "1", "stamp:2026-12-13:lotteon": "1", "stamp:2026-12-14:lotteon": "1", "stamp:2026-12-15:lotteon": "1", "stamp:2026-12-16:lotteon": "1", "stamp:2026-12-17:lotteon": "1", "stamp:2026-12-18:lotteon": "1", "stamp:2026-12-19:c_kbpay": "1", "stamp:2026-12-19:lotteon": "1", "stamp:2026-12-20:lotteon": "1", "override_app:c_cherrywalk": "{\"name\":\"체리워크\",\"cat\":\"필수!!리워드\",\"url\":\"https://cherry.charity/public/entry?url=/&se=chywlk\",\"weekdayOnly\":false,\"openTime\":\"\"}", "override_app:lgmembership": "{\"name\":\"LG전자 멤버십\",\"cat\":\"키우기\",\"url\":\"https://freed.onelink.me/vF8T/7bmtbibt?deep_link_value=/index.html?wv=https://event.ext.membership.lge.co.kr/levelup-2026-dec\",\"weekdayOnly\":false,\"openTime\":\"\"}", "stamp:2026-12-07:supersol": "1", "stamp:2026-12-07:uplusone": "1", "stamp:2026-12-08:supersol": "1", "stamp:2026-12-08:uplusone": "1", "stamp:2026-12-09:supersol": "1", "stamp:2026-12-09:uplusone": "1", "stamp:2026-12-10:supersol": "1", "stamp:2026-12-10:uplusone": "1", "stamp:2026-12-11:supersol": "1", "stamp:2026-12-11:uplusone": "1", "stamp:2026-12-12:supersol": "1", "stamp:2026-12-12:uplusone": "1", "stamp:2026-12-13:supersol": "1", "stamp:2026-12-13:uplusone": "1", "stamp:2026-12-14:supersol": "1", "stamp:2026-12-14:uplusone": "1", "stamp:2026-12-15:supersol": "1", "stamp:2026-12-15:uplusone": "1", "stamp:2026-12-16:supersol": "1", "stamp:2026-12-16:uplusone": "1", "stamp:2026-12-17:supersol": "1", "stamp:2026-12-17:uplusone": "1", "stamp:2026-12-18:supersol": "1", "stamp:2026-12-18:uplusone": "1", "stamp:2026-12-19:uplusone": "1", "stamp:2026-12-20:uplusone": "1", "hidden_app:c_1796629742449": "1", "hidden_app:c_1796629975724": "1", "stamp:2026-12-08:okcashbag": "1", "stamp:2026-12-09:okcashbag": "1", "stamp:2026-12-10:okcashbag": "1", "stamp:2026-12-11:okcashbag": "1", "stamp:2026-12-12:okcashbag": "1", "stamp:2026-12-13:okcashbag": "1", "stamp:2026-12-14:okcashbag": "1", "stamp:2026-12-15:okcashbag": "1", "stamp:2026-12-16:okcashbag": "1", "stamp:2026-12-17:okcashbag": "1", "stamp:2026-12-18:okcashbag": "1", "stamp:2026-12-19:okcashbag": "1", "stamp:2026-12-20:okcashbag": "1", "override_app:c_1796629450220": "{\"name\":\"SOL 출석퀴즈\",\"cat\":\"필수!!리워드\",\"url\":\"https://nsol.shinhan.com/link.html?pr_id=VU0001R0001F01&pid=GO0605S0001F01&prdCode=2312160013\",\"weekdayOnly\":false,\"openTime\":\"03:00\"}", "override_app:c_1796634823986": "{\"name\":\"SOL 밸런스게임\",\"cat\":\"퀴즈·게임\",\"url\":\"https://nsol.shinhan.com/link.html?pr_id=SP1326S0001F01&prdCode=NSPC00000319\",\"weekdayOnly\":true,\"openTime\":\"\"}", "override_app:c_1796634961762": "{\"name\":\"H.point\",\"cat\":\"퀴즈·게임\",\"url\":\"https://www.h-point.co.kr/cma/invite.nhd?scheme=evntPtc?eventId=388513\"}", "override_app:c_1796636107486": "{\"name\":\"SOL 처음크루\",\"cat\":\"퀴즈·게임\",\"url\":\"https://nsol.shinhan.com/link.html?pr_id=VU0001R0001F01&pid=GO0404S0001F01\",\"weekdayOnly\":false,\"openTime\":\"03:00\"}", "stamp:2026-12-07:tmembership": "1", "stamp:2026-12-08:tmembership": "1", "stamp:2026-12-09:tmembership": "1", "stamp:2026-12-10:tmembership": "1", "stamp:2026-12-11:tmembership": "1", "stamp:2026-12-12:tmembership": "1", "stamp:2026-12-13:tmembership": "1", "stamp:2026-12-14:tmembership": "1", "stamp:2026-12-15:tmembership": "1", "stamp:2026-12-16:tmembership": "1", "stamp:2026-12-17:tmembership": "1", "stamp:2026-12-18:tmembership": "1", "stamp:2026-12-19:tmembership": "1", "stamp:2026-12-20:tmembership": "1", "stamp:2026-12-07:lgmembership": "1", "stamp:2026-12-08:lgmembership": "1", "stamp:2026-12-09:lgmembership": "1", "stamp:2026-12-10:c_cherrywalk": "1", "stamp:2026-12-10:lgmembership": "1", "stamp:2026-12-11:c_cherrywalk": "1", "stamp:2026-12-11:lgmembership": "1", "stamp:2026-12-12:c_cherrywalk": "1", "stamp:2026-12-12:lgmembership": "1", "stamp:2026-12-13:c_cherrywalk": "1", "stamp:2026-12-13:lgmembership": "1", "stamp:2026-12-14:c_cherrywalk": "1", "stamp:2026-12-14:lgmembership": "1", "stamp:2026-12-15:c_cherrywalk": "1", "stamp:2026-12-15:lgmembership": "1", "stamp:2026-12-16:c_cherrywalk": "1", "stamp:2026-12-16:lgmembership": "1", "stamp:2026-12-17:c_cherrywalk": "1", "stamp:2026-12-17:lgmembership": "1", "stamp:2026-12-18:c_cherrywalk": "1", "stamp:2026-12-18:c_kb_checkin": "1", "stamp:2026-12-18:lgmembership": "1", "stamp:2026-12-19:c_cherrywalk": "1", "stamp:2026-12-19:c_kb_checkin": "1", "stamp:2026-12-19:lgmembership": "1", "stamp:2026-12-20:c_cherrywalk": "1", "stamp:2026-12-20:c_kb_checkin": "1", "stamp:2026-12-20:lgmembership": "1", "override_app:c_shinhancard_quiz": "{\"name\":\"신한카드 퀴즈\",\"cat\":\"퀴즈·게임\",\"url\":\"https://pay.shinhancard.com/pay/PAYFM005N/PAYFM005J01.shc?screenId=NATIVE%7CRBFNA8021X01\",\"weekdayOnly\":false,\"openTime\":\"\"}", "stamp:2026-12-07:c_1796629401829": "1", "stamp:2026-12-07:c_1796629450220": "1", "stamp:2026-12-07:c_1796629742449": "1", "stamp:2026-12-07:c_1796629975724": "1", "stamp:2026-12-07:c_1796630067997": "1", "stamp:2026-12-07:c_1796634747875": "1", "stamp:2026-12-07:c_1796634823986": "1", "stamp:2026-12-07:c_1796634961762": "1", "stamp:2026-12-07:c_1796635006198": "1", "stamp:2026-12-07:c_1796635039575": "1", "stamp:2026-12-07:c_1796635067575": "1", "stamp:2026-12-07:c_1796635113647": "1", "stamp:2026-12-07:c_1796635137979": "1", "stamp:2026-12-07:c_1796636107486": "1", "stamp:2026-12-07:c_1796642956166": "1", "stamp:2026-12-08:c_1796629401829": "1", "stamp:2026-12-08:c_1796629450220": "1", "stamp:2026-12-08:c_1796629975724": "1", "stamp:2026-12-08:c_1796630067997": "1", "stamp:2026-12-08:c_1796634747875": "1", "stamp:2026-12-08:c_1796634823986": "1", "stamp:2026-12-08:c_1796634961762": "1", "stamp:2026-12-08:c_1796635006198": "1", "stamp:2026-12-08:c_1796635039575": "1", "stamp:2026-12-08:c_1796635067575": "1", "stamp:2026-12-08:c_1796635113647": "1", "stamp:2026-12-08:c_1796635137979": "1", "stamp:2026-12-08:c_1796636107486": "1", "stamp:2026-12-08:c_1796642956166": "1", "stamp:2026-12-08:c_1796712310802": "1", "stamp:2026-12-09:c_1796629401829": "1", "stamp:2026-12-09:c_1796629450220": "1", "stamp:2026-12-09:c_1796629975724": "1", "stamp:2026-12-09:c_1796630067997": "1", "stamp:2026-12-09:c_1796634747875": "1", "stamp:2026-12-09:c_1796634823986": "1", "stamp:2026-12-09:c_1796634961762": "1", "stamp:2026-12-09:c_1796635006198": "1", "stamp:2026-12-09:c_1796635039575": "1", "stamp:2026-12-09:c_1796635067575": "1", "stamp:2026-12-09:c_1796635113647": "1", "stamp:2026-12-09:c_1796635137979": "1", "stamp:2026-12-09:c_1796636107486": "1", "stamp:2026-12-09:c_1796642956166": "1", "stamp:2026-12-09:c_1796712310802": "1", "stamp:2026-12-10:c_1796629401829": "1", "stamp:2026-12-10:c_1796629450220": "1", "stamp:2026-12-10:c_1796629975724": "1", "stamp:2026-12-10:c_1796630067997": "1", "stamp:2026-12-10:c_1796634747875": "1", "stamp:2026-12-10:c_1796634823986": "1", "stamp:2026-12-10:c_1796634961762": "1", "stamp:2026-12-10:c_1796635006198": "1", "stamp:2026-12-10:c_1796635039575": "1", "stamp:2026-12-10:c_1796635067575": "1", "stamp:2026-12-10:c_1796635113647": "1", "stamp:2026-12-10:c_1796635137979": "1", "stamp:2026-12-10:c_1796636107486": "1", "stamp:2026-12-10:c_1796642956166": "1", "stamp:2026-12-10:c_1796712310802": "1", "stamp:2026-12-11:c_1796629401829": "1", "stamp:2026-12-11:c_1796629450220": "1", "stamp:2026-12-11:c_1796629975724": "1", "stamp:2026-12-11:c_1796630067997": "1", "stamp:2026-12-11:c_1796634747875": "1", "stamp:2026-12-11:c_1796634823986": "1", "stamp:2026-12-11:c_1796634961762": "1", "stamp:2026-12-11:c_1796635006198": "1", "stamp:2026-12-11:c_1796635039575": "1", "stamp:2026-12-11:c_1796635067575": "1", "stamp:2026-12-11:c_1796635113647": "1", "stamp:2026-12-11:c_1796635137979": "1", "stamp:2026-12-11:c_1796636107486": "1", "stamp:2026-12-11:c_1796642956166": "1", "stamp:2026-12-11:c_1796712310802": "1", "stamp:2026-12-12:c_1796629401829": "1", "stamp:2026-12-12:c_1796629450220": "1", "stamp:2026-12-12:c_1796629975724": "1", "stamp:2026-12-12:c_1796630067997": "1", "stamp:2026-12-12:c_1796634747875": "1", "stamp:2026-12-12:c_1796634823986": "1", "stamp:2026-12-12:c_1796634961762": "1", "stamp:2026-12-12:c_1796635006198": "1", "stamp:2026-12-12:c_1796635039575": "1", "stamp:2026-12-12:c_1796635067575": "1", "stamp:2026-12-12:c_1796635113647": "1", "stamp:2026-12-12:c_1796635137979": "1", "stamp:2026-12-12:c_1796636107486": "1", "stamp:2026-12-12:c_1796642956166": "1", "stamp:2026-12-12:c_1796712310802": "1", "stamp:2026-12-13:c_1796629401829": "1", "stamp:2026-12-13:c_1796629450220": "1", "stamp:2026-12-13:c_1796629975724": "1", "stamp:2026-12-13:c_1796630067997": "1", "stamp:2026-12-13:c_1796634747875": "1", "stamp:2026-12-13:c_1796634823986": "1", "stamp:2026-12-13:c_1796634961762": "1", "stamp:2026-12-13:c_1796635006198": "1", "stamp:2026-12-13:c_1796635039575": "1", "stamp:2026-12-13:c_1796635067575": "1", "stamp:2026-12-13:c_1796635113647": "1", "stamp:2026-12-13:c_1796635137979": "1", "stamp:2026-12-13:c_1796636107486": "1", "stamp:2026-12-13:c_1796642956166": "1", "stamp:2026-12-13:c_1796712310802": "1", "stamp:2026-12-14:c_1796629401829": "1", "stamp:2026-12-14:c_1796629450220": "1", "stamp:2026-12-14:c_1796629975724": "1", "stamp:2026-12-14:c_1796630067997": "1", "stamp:2026-12-14:c_1796634747875": "1", "stamp:2026-12-14:c_1796634823986": "1", "stamp:2026-12-14:c_1796634961762": "1", "stamp:2026-12-14:c_1796635006198": "1", "stamp:2026-12-14:c_1796635039575": "1", "stamp:2026-12-14:c_1796635067575": "1", "stamp:2026-12-14:c_1796635113647": "1", "stamp:2026-12-14:c_1796635137979": "1", "stamp:2026-12-14:c_1796636107486": "1", "stamp:2026-12-14:c_1796642956166": "1", "stamp:2026-12-14:c_1796712310802": "1", "stamp:2026-12-15:c_1796629401829": "1", "stamp:2026-12-15:c_1796629450220": "1", "stamp:2026-12-15:c_1796630067997": "1", "stamp:2026-12-15:c_1796634747875": "1", "stamp:2026-12-15:c_1796634823986": "1", "stamp:2026-12-15:c_1796634961762": "1", "stamp:2026-12-15:c_1796635006198": "1", "stamp:2026-12-15:c_1796635039575": "1", "stamp:2026-12-15:c_1796635067575": "1", "stamp:2026-12-15:c_1796635113647": "1", "stamp:2026-12-15:c_1796635137979": "1", "stamp:2026-12-15:c_1796636107486": "1", "stamp:2026-12-15:c_1796642956166": "1", "stamp:2026-12-15:c_1796712310802": "1", "stamp:2026-12-16:c_1796629401829": "1", "stamp:2026-12-16:c_1796629450220": "1", "stamp:2026-12-16:c_1796630067997": "1", "stamp:2026-12-16:c_1796634747875": "1", "stamp:2026-12-16:c_1796634823986": "1", "stamp:2026-12-16:c_1796634961762": "1", "stamp:2026-12-16:c_1796635006198": "1", "stamp:2026-12-16:c_1796635039575": "1", "stamp:2026-12-16:c_1796635067575": "1", "stamp:2026-12-16:c_1796635113647": "1", "stamp:2026-12-16:c_1796635137979": "1", "stamp:2026-12-16:c_1796636107486": "1", "stamp:2026-12-16:c_1796642956166": "1", "stamp:2026-12-16:c_1796712310802": "1", "stamp:2026-12-17:c_1796629401829": "1", "stamp:2026-12-17:c_1796629450220": "1", "stamp:2026-12-17:c_1796630067997": "1", "stamp:2026-12-17:c_1796634747875": "1", "stamp:2026-12-17:c_1796634823986": "1", "stamp:2026-12-17:c_1796634961762": "1", "stamp:2026-12-17:c_1796635006198": "1", "stamp:2026-12-17:c_1796635039575": "1", "stamp:2026-12-17:c_1796635067575": "1", "stamp:2026-12-17:c_1796635113647": "1", "stamp:2026-12-17:c_1796635137979": "1", "stamp:2026-12-17:c_1796636107486": "1", "stamp:2026-12-17:c_1796642956166": "1", "stamp:2026-12-17:c_1796712310802": "1", "stamp:2026-12-18:c_1796629401829": "1", "stamp:2026-12-18:c_1796629450220": "1", "stamp:2026-12-18:c_1796630067997": "1", "stamp:2026-12-18:c_1796634747875": "1", "stamp:2026-12-18:c_1796634823986": "1", "stamp:2026-12-18:c_1796634961762": "1", "stamp:2026-12-18:c_1796635006198": "1", "stamp:2026-12-18:c_1796635039575": "1", "stamp:2026-12-18:c_1796635067575": "1", "stamp:2026-12-18:c_1796635113647": "1", "stamp:2026-12-18:c_1796635137979": "1", "stamp:2026-12-18:c_1796636107486": "1", "stamp:2026-12-18:c_1796642956166": "1", "stamp:2026-12-18:c_1796712310802": "1", "stamp:2026-12-19:c_1796629401829": "1", "stamp:2026-12-19:c_1796629450220": "1", "stamp:2026-12-19:c_1796630067997": "1", "stamp:2026-12-19:c_1796634747875": "1", "stamp:2026-12-19:c_1796634961762": "1", "stamp:2026-12-19:c_1796635006198": "1", "stamp:2026-12-19:c_1796635039575": "1", "stamp:2026-12-19:c_1796635067575": "1", "stamp:2026-12-19:c_1796635113647": "1", "stamp:2026-12-19:c_1796635137979": "1", "stamp:2026-12-19:c_1796636107486": "1", "stamp:2026-12-19:c_1796642956166": "1", "stamp:2026-12-19:c_1796712310802": "1", "stamp:2026-12-19:c_thehyundai_hi": "1", "stamp:2026-12-20:c_1796629401829": "1", "stamp:2026-12-20:c_1796629450220": "1", "stamp:2026-12-20:c_1796630067997": "1", "stamp:2026-12-20:c_1796634747875": "1", "stamp:2026-12-20:c_1796634961762": "1", "stamp:2026-12-20:c_1796635006198": "1", "stamp:2026-12-20:c_1796635039575": "1", "stamp:2026-12-20:c_1796635067575": "1", "stamp:2026-12-20:c_1796635113647": "1", "stamp:2026-12-20:c_1796635137979": "1", "stamp:2026-12-20:c_1796636107486": "1", "stamp:2026-12-20:c_1796642956166": "1", "stamp:2026-12-20:c_1796712310802": "1", "stamp:2026-12-20:c_thehyundai_hi": "1", "override_app:c_samsungfire_lounge": "{\"name\":\"삼성화재 라운지\",\"cat\":\"키우기\",\"url\":\"https://chac.samsungfire.com/care/mobile/service/gate.html\",\"weekdayOnly\":false,\"openTime\":\"08:00\"}", "stamp:2026-12-19:c_shinhancard_quiz": "1", "stamp:2026-12-20:c_shinhancard_quiz": "1", "steps_item:s_monimo_walk:2026-12-19": "1", "stamp:2026-12-10:c_samsungfire_lounge": "1", "stamp:2026-12-11:c_samsungfire_lounge": "1", "stamp:2026-12-12:c_samsungfire_lounge": "1", "stamp:2026-12-13:c_samsungfire_lounge": "1", "stamp:2026-12-14:c_samsungfire_lounge": "1", "stamp:2026-12-15:c_samsungfire_lounge": "1", "stamp:2026-12-16:c_samsungfire_lounge": "1", "stamp:2026-12-17:c_samsungfire_lounge": "1", "stamp:2026-12-18:c_samsungfire_lounge": "1", "stamp:2026-12-19:c_samsungfire_lounge": "1", "stamp:2026-12-20:c_samsungfire_lounge": "1", "steps_item:s_1797559446267:2026-12-18": "1", "steps_item:s_1797559446267:2026-12-19": "1"};
+      Object.keys(initialData).forEach(function(k) {
+        if (localStorage.getItem(k) === null) {
+          localStorage.setItem(k, initialData[k]);
+        }
+      });
+      localStorage.setItem(SEED_FLAG, '1');
+    }
+  } catch (e) {
+    console.error('Seed error:', e);
+  }
+})();
+</script>
+
+  <div class="wrap">
+    <section class="hero">
+      <div class="hero-top">
+        <h1 class="title">🎟️ 오늘의 출석체크</h1>
+        <div class="date-badge" id="todayLabel"></div>
+      </div>
+      <div class="stats-row">
+        <div class="big-count" id="countText">0 <span>/ 14 완료</span></div>
+        <div class="pct-pill" id="pctPill">0%</div>
+      </div>
+      <div class="progress-track">
+        <div class="progress-fill" id="progressFill"></div>
+      </div>
+    </section>
+
+    <div class="controls">
+      <div class="tabs">
+        <button class="tab-btn active" data-filter="all">전체</button>
+        <button class="tab-btn" data-filter="todo">미완료</button>
+        <button class="tab-btn" data-filter="done">완료</button>
+      </div>
+      <div class="ctrl-right">
+        <button class="add-toggle" id="orderToggle">↕️ 순서</button>
+        <button class="add-toggle" id="addToggle">+ 앱 추가</button>
+      </div>
+    </div>
+
+    <div class="cat-bar" id="catBar"></div>
+
+    <div class="seq-bar" id="seqBar">
+      <div class="seq-sub-row">
+        <button type="button" class="seq-sub-btn" id="seqSkipBtn">건너뛰기</button>
+        <button type="button" class="seq-sub-btn" id="seqResetBtn" style="display:none;">처음부터</button>
+      </div>
+      <div class="seq-square" id="seqSquare">
+        <div id="seqBtnHost">
+          <a class="seq-open-btn" data-seq-id="tmembership" href="https://m.sktmembership.co.kr/l/oIQHQr">열기 ↗</a>
+          <a class="seq-open-btn" data-seq-id="uplusone" href="https://m.lguplus.com/apcm/html-push?url=/">열기 ↗</a>
+          <a class="seq-open-btn" data-seq-id="lgmembership" href="https://freed.onelink.me/vF8T/7bmtbibt?deep_link_value=/index.html?wv=https://event.ext.membership.lge.co.kr/levelup-2026-dec">열기 ↗</a>
+          <a class="seq-open-btn" data-seq-id="lstamp" href="https://on.lotteon.com/ht0grmx">열기 ↗</a>
+          <a class="seq-open-btn" data-seq-id="lotteon" href="https://on.lotteon.com/q7dambo">열기 ↗</a>
+          <a class="seq-open-btn" data-seq-id="emart" href="https://emart.kr/Ha12Z">열기 ↗</a>
+          <a class="seq-open-btn" data-seq-id="ohouse" href="https://link.ohou.se/pycozx">열기 ↗</a>
+          <a class="seq-open-btn" data-seq-id="cu" href="https://play.google.com/store/apps/details?id=com.bgfcu.membership">열기 ↗</a>
+          <a class="seq-open-btn" data-seq-id="okcashbag" href="https://okcashbag.onelink.me/NeHz/alovv2nz">열기 ↗</a>
+          <a class="seq-open-btn" data-seq-id="supersol" href="https://nsol.shinhan.com/link.html?pr_id=SP0501H0031F02&amp;code=UBWN1KD">열기 ↗</a>
+          <a class="seq-open-btn" data-seq-id="paybooc" href="https://web.paybooc.co.kr/">열기 ↗</a>
+          <a class="seq-open-btn" data-seq-id="monimo" href="https://deeplink.monimo.com/api/v1/click/z6oVFztxXEOQJrGkMGjEcQ?deeplink_custom_path=monimoapp%3A%2F%2Fadbrix%3FGNB%3D3000%26url%3Dhttps%253A%252F%252Fm.monimo.com%252Fmonimo%252Fbenefit%252Fmission%252FPGIFPMCBenefitMissionStoreMain001">열기 ↗</a>
+          <a class="seq-open-btn" data-seq-id="damoum" href="https://web-damoum.danalpay.com/roulette/">열기 ↗</a>
+          <a class="seq-open-btn" data-seq-id="tiktok" href="https://snssdk473824.onelink.me/4P4E?af_dp=snssdk473824%3A%2F%2Fwebview%3Furl%3Dhttps%253A%252F%252Finapp.tiktokv.com%252Ffalcon%252Fincentive_campaign%252Fgold_coin.html%253Fshould_full_screen%253D1%2526hide_nav_bar%253D1%2526__status_bar%253Dtrue">열기 ↗</a>
+          <a class="seq-open-btn" data-seq-id="c_1796629401829" href="https://ui.vpay.co.kr/s/IqZm/785?landingId=P0643PG001P">열기 ↗</a>
+          <a class="seq-open-btn" data-seq-id="c_1796629450220" href="https://nsol.shinhan.com/link.html?pr_id=VU0001R0001F01&amp;pid=GO0605S0001F01&amp;prdCode=2312160013">열기 ↗</a>
+          <a class="seq-open-btn" data-seq-id="c_1796629742449" href="https://nsol.shinhan.com/link.html?pr_id=VU0001R0001F01&amp;pid=GO0404S0001F01">열기 ↗</a>
+          <a class="seq-open-btn" data-seq-id="c_1796629975724" href="https://nsol.shinhan.com/link.html?pr_id=SP1301H0012F01&amp;evntSeq=11318">열기 ↗</a>
+          <a class="seq-open-btn" data-seq-id="c_1796630067997" href="https://ui.vpay.co.kr/s/IqZm/785?landingId=P0607PG001R">열기 ↗</a>
+          <a class="seq-open-btn" data-seq-id="c_1796634747875" href="https://oqf.hanabank.com/oqf/oneqfirst.jsp?screenId=LFNB0102003003&amp;query=%7B%22evntId%22%3A%2210300180%22%7D">열기 ↗</a>
+          <a class="seq-open-btn" data-seq-id="c_1796634823986" href="https://nsol.shinhan.com/link.html?pr_id=SP1326S0001F01&amp;prdCode=NSPC00000319">열기 ↗</a>
+          <a class="seq-open-btn" data-seq-id="c_1796634961762" href="https://www.h-point.co.kr/cma/invite.nhd?scheme=evntPtc?eventId=388513">열기 ↗</a>
+          <a class="seq-open-btn" data-seq-id="c_1796635006198" href="https://oqf.hanabank.com/oqf/oneqfirst.jsp?screenId=LFNB0102005001">열기 ↗</a>
+          <a class="seq-open-btn" data-seq-id="c_1796635039575" href="https://m.kbanknow.com/banking/k/Qa3p3v2">열기 ↗</a>
+          <a class="seq-open-btn" data-seq-id="c_1796635067575" href="https://nsol.shinhan.com/link.html?pr_id=SP1301H0012F01&amp;evntSeq=10881">열기 ↗</a>
+          <a class="seq-open-btn" data-seq-id="c_1796635113647" href="https://obank.kbstar.com/quics?page=C041244&amp;scheme=kbbank&amp;pageid=D016648">열기 ↗</a>
+          <a class="seq-open-btn" data-seq-id="c_1796635137979" href="https://ozip.me/57bdFkH">열기 ↗</a>
+          <a class="seq-open-btn" data-seq-id="c_1796636107486" href="https://nsol.shinhan.com/link.html?pr_id=VU0001R0001F01&amp;pid=GO0404S0001F01">열기 ↗</a>
+          <a class="seq-open-btn" data-seq-id="c_1796642956166" href="https://www.pocketcu.co.kr/deepLink/checkAppInstall?viewType=1&amp;viewUrl=/event/eventView/9005261111738">열기 ↗</a>
+          <a class="seq-open-btn" data-seq-id="c_1796712310802" href="https://m.epostbank.go.kr/MWEVDM00MS.do?evetId=622">열기 ↗</a>
+          <a class="seq-open-btn" data-seq-id="c_cherrywalk" href="https://cherry.charity/public/entry?url=/&amp;se=chywlk">열기 ↗</a>
+          <a class="seq-open-btn" data-seq-id="c_samsungfire_lounge" href="https://chac.samsungfire.com/care/mobile/service/gate.html">열기 ↗</a>
+          <a class="seq-open-btn" data-seq-id="c_kb_checkin" href="https://obank.kbstar.com/quics?page=C041244&amp;scheme=kbbank">열기 ↗</a>
+          <a class="seq-open-btn" data-seq-id="c_kbpay" href="https://m.kbcard.com/CMN/DVIEW/MOAMCXHCOFNC0010?appHm=kbpay&amp;reUrl=/">열기 ↗</a>
+          <a class="seq-open-btn" data-seq-id="c_shinhancard_quiz" href="https://pay.shinhancard.com/pay/PAYFM005N/PAYFM005J01.shc?screenId=NATIVE%7CRBFNA8021X01">열기 ↗</a>
+          <a class="seq-open-btn" data-seq-id="c_thehyundai_hi" href="https://hi.thehyundai.com/deepLinkGate?path=%2Fpromotion%2Fevent%2Fdetail%3FeventNo%3D00011161">열기 ↗</a>
+        </div>
+        <div class="seq-square-overlay">
+          <div class="seq-meta" id="seqMeta">1/1</div>
+          <div class="seq-title" id="seqTitle">준비 중</div>
+          <div class="seq-cta" id="seqCta">열기 ↗</div>
+        </div>
+      </div>
+    </div>
+
+    <form class="add-box" id="addBox">
+      <input type="text" id="newName" placeholder="앱 이름 (예: 캐시워크)" maxlength="20" required />
+      <select id="newCat">
+        <option value="포인트">포인트</option>
+        <option value="쇼핑">쇼핑</option>
+        <option value="금융">금융</option>
+        <option value="통신">통신</option>
+        <option value="기타">기타</option>
+      </select>
+      <input type="url" id="newUrl" placeholder="링크 주소 (선택, https://...)" />
+      <select id="newSched">
+        <option value="daily">매일</option>
+        <option value="weekday">평일만 (월~금)</option>
+      </select>
+      <button type="submit" class="add-submit">추가</button>
+    </form>
+
+    <div class="sync-banner" id="syncBanner">
+      <span>새로 넣거나 바꾼 링크는 아래 버튼을 눌러야 바로 열려요.</span>
+      <a class="sync-btn" href="prompt:출석체크 보드에 새로 넣거나 바꾼 링크를 열리게 반영해 줘">링크 반영하기 ↗</a>
+    </div>
+
+    <section class="grid" id="grid">
+      <div class="card" data-id="tmembership">
+        <div>
+          <div class="card-cat">통신</div>
+          <div class="card-name">T멤버십</div>
+        </div>
+        <div class="card-meta">
+          <span class="month-cnt">이달 0일</span>
+          <a class="open-link" href="https://m.sktmembership.co.kr/l/oIQHQr">열기 ↗</a>
+        </div>
+        <svg class="stamp" viewBox="0 0 40 40" fill="none">
+          <circle cx="20" cy="20" r="17" stroke="currentColor" stroke-width="2.5" stroke-dasharray="3 2"/>
+          <path d="M12.5 20.5L17.5 25.5L28 14.5" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <div class="card" data-id="uplusone">
+        <div>
+          <div class="card-cat">통신</div>
+          <div class="card-name">유플러스원</div>
+        </div>
+        <div class="card-meta">
+          <span class="month-cnt">이달 0일</span>
+          <a class="open-link" href="https://m.lguplus.com/apcm/html-push?url=/">열기 ↗</a>
+        </div>
+        <svg class="stamp" viewBox="0 0 40 40" fill="none">
+          <circle cx="20" cy="20" r="17" stroke="currentColor" stroke-width="2.5" stroke-dasharray="3 2"/>
+          <path d="M12.5 20.5L17.5 25.5L28 14.5" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <div class="card" data-id="lgmembership">
+        <div>
+          <div class="card-cat">멤버십</div>
+          <div class="card-name">엘지멤버십</div>
+        </div>
+        <div class="card-meta">
+          <span class="month-cnt">이달 0일</span>
+          <a class="open-link" href="https://freed.onelink.me/vF8T/7bmtbibt?deep_link_value=/index.html?wv=https://event.ext.membership.lge.co.kr/levelup-2026-dec">열기 ↗</a>
+        </div>
+        <svg class="stamp" viewBox="0 0 40 40" fill="none">
+          <circle cx="20" cy="20" r="17" stroke="currentColor" stroke-width="2.5" stroke-dasharray="3 2"/>
+          <path d="M12.5 20.5L17.5 25.5L28 14.5" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <div class="card" data-id="lstamp">
+        <div>
+          <div class="card-cat">쇼핑</div>
+          <div class="card-name">롯데온 엘스탬프</div>
+        </div>
+        <div class="card-meta">
+          <span class="month-cnt">이달 0일</span>
+          <a class="open-link" href="https://on.lotteon.com/ht0grmx">열기 ↗</a>
+        </div>
+        <svg class="stamp" viewBox="0 0 40 40" fill="none">
+          <circle cx="20" cy="20" r="17" stroke="currentColor" stroke-width="2.5" stroke-dasharray="3 2"/>
+          <path d="M12.5 20.5L17.5 25.5L28 14.5" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <div class="card" data-id="lotteon">
+        <div>
+          <div class="card-cat">쇼핑</div>
+          <div class="card-name">롯데온 출첵</div>
+        </div>
+        <div class="card-meta">
+          <span class="month-cnt">이달 0일</span>
+          <a class="open-link" href="https://on.lotteon.com/q7dambo">열기 ↗</a>
+        </div>
+        <svg class="stamp" viewBox="0 0 40 40" fill="none">
+          <circle cx="20" cy="20" r="17" stroke="currentColor" stroke-width="2.5" stroke-dasharray="3 2"/>
+          <path d="M12.5 20.5L17.5 25.5L28 14.5" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <div class="card" data-id="emart">
+        <div>
+          <div class="card-cat">쇼핑</div>
+          <div class="card-name">이마트</div>
+        </div>
+        <div class="card-meta">
+          <span class="month-cnt">이달 0일</span>
+          <a class="open-link" href="https://emart.kr/Ha12Z">열기 ↗</a>
+        </div>
+        <svg class="stamp" viewBox="0 0 40 40" fill="none">
+          <circle cx="20" cy="20" r="17" stroke="currentColor" stroke-width="2.5" stroke-dasharray="3 2"/>
+          <path d="M12.5 20.5L17.5 25.5L28 14.5" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <div class="card" data-id="ohouse">
+        <div>
+          <div class="card-cat">쇼핑</div>
+          <div class="card-name">오늘의집</div>
+        </div>
+        <div class="card-meta">
+          <span class="month-cnt">이달 0일</span>
+          <a class="open-link" href="https://link.ohou.se/pycozx">열기 ↗</a>
+        </div>
+        <svg class="stamp" viewBox="0 0 40 40" fill="none">
+          <circle cx="20" cy="20" r="17" stroke="currentColor" stroke-width="2.5" stroke-dasharray="3 2"/>
+          <path d="M12.5 20.5L17.5 25.5L28 14.5" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <div class="card" data-id="cu">
+        <div>
+          <div class="card-cat">편의점</div>
+          <div class="card-name">씨유(포켓CU)</div>
+        </div>
+        <div class="card-meta">
+          <span class="month-cnt">이달 0일</span>
+          <a class="open-link" href="https://play.google.com/store/apps/details?id=com.bgfcu.membership">열기 ↗</a>
+        </div>
+        <svg class="stamp" viewBox="0 0 40 40" fill="none">
+          <circle cx="20" cy="20" r="17" stroke="currentColor" stroke-width="2.5" stroke-dasharray="3 2"/>
+          <path d="M12.5 20.5L17.5 25.5L28 14.5" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <div class="card" data-id="okcashbag">
+        <div>
+          <div class="card-cat">포인트</div>
+          <div class="card-name">OK캐쉬백</div>
+        </div>
+        <div class="card-meta">
+          <span class="month-cnt">이달 0일</span>
+          <a class="open-link" href="https://okcashbag.onelink.me/NeHz/alovv2nz">열기 ↗</a>
+        </div>
+        <svg class="stamp" viewBox="0 0 40 40" fill="none">
+          <circle cx="20" cy="20" r="17" stroke="currentColor" stroke-width="2.5" stroke-dasharray="3 2"/>
+          <path d="M12.5 20.5L17.5 25.5L28 14.5" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <div class="card" data-id="supersol">
+        <div>
+          <div class="card-cat">금융</div>
+          <div class="card-name">SOL 코스피종가</div>
+        </div>
+        <div class="card-meta">
+          <span class="month-cnt">이달 0일</span>
+          <a class="open-link" href="https://nsol.shinhan.com/link.html?pr_id=SP0501H0031F02&code=UBWN1KD">열기 ↗</a>
+        </div>
+        <svg class="stamp" viewBox="0 0 40 40" fill="none">
+          <circle cx="20" cy="20" r="17" stroke="currentColor" stroke-width="2.5" stroke-dasharray="3 2"/>
+          <path d="M12.5 20.5L17.5 25.5L28 14.5" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <div class="card" data-id="paybooc">
+        <div>
+          <div class="card-cat">금융</div>
+          <div class="card-name">페이북</div>
+        </div>
+        <div class="card-meta">
+          <span class="month-cnt">이달 0일</span>
+          <a class="open-link" href="https://web.paybooc.co.kr/">열기 ↗</a>
+        </div>
+        <svg class="stamp" viewBox="0 0 40 40" fill="none">
+          <circle cx="20" cy="20" r="17" stroke="currentColor" stroke-width="2.5" stroke-dasharray="3 2"/>
+          <path d="M12.5 20.5L17.5 25.5L28 14.5" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <div class="card" data-id="monimo">
+        <div>
+          <div class="card-cat">금융</div>
+          <div class="card-name">모니머니</div>
+        </div>
+        <div class="card-meta">
+          <span class="month-cnt">이달 0일</span>
+          <a class="open-link" href="https://deeplink.monimo.com/api/v1/click/z6oVFztxXEOQJrGkMGjEcQ?deeplink_custom_path=monimoapp%3A%2F%2Fadbrix%3FGNB%3D3000%26url%3Dhttps%253A%252F%252Fm.monimo.com%252Fmonimo%252Fbenefit%252Fmission%252FPGIFPMCBenefitMissionStoreMain001">열기 ↗</a>
+        </div>
+        <svg class="stamp" viewBox="0 0 40 40" fill="none">
+          <circle cx="20" cy="20" r="17" stroke="currentColor" stroke-width="2.5" stroke-dasharray="3 2"/>
+          <path d="M12.5 20.5L17.5 25.5L28 14.5" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <div class="card" data-id="damoum">
+        <div>
+          <div class="card-cat">결제</div>
+          <div class="card-name">다모음</div>
+        </div>
+        <div class="card-meta">
+          <span class="month-cnt">이달 0일</span>
+          <a class="open-link" href="https://web-damoum.danalpay.com/roulette/">열기 ↗</a>
+        </div>
+        <svg class="stamp" viewBox="0 0 40 40" fill="none">
+          <circle cx="20" cy="20" r="17" stroke="currentColor" stroke-width="2.5" stroke-dasharray="3 2"/>
+          <path d="M12.5 20.5L17.5 25.5L28 14.5" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <div class="card" data-id="tiktok">
+        <div>
+          <div class="card-cat">리워드</div>
+          <div class="card-name">틱톡 출첵</div>
+        </div>
+        <div class="card-meta">
+          <span class="month-cnt">이달 0일</span>
+          <a class="open-link" href="https://snssdk473824.onelink.me/4P4E?af_dp=snssdk473824%3A%2F%2Fwebview%3Furl%3Dhttps%253A%252F%252Finapp.tiktokv.com%252Ffalcon%252Fincentive_campaign%252Fgold_coin.html%253Fshould_full_screen%253D1%2526hide_nav_bar%253D1%2526__status_bar%253Dtrue">열기 ↗</a>
+        </div>
+        <svg class="stamp" viewBox="0 0 40 40" fill="none">
+          <circle cx="20" cy="20" r="17" stroke="currentColor" stroke-width="2.5" stroke-dasharray="3 2"/>
+          <path d="M12.5 20.5L17.5 25.5L28 14.5" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <div class="card" data-id="c_1796629401829">
+        <div>
+          <div class="card-cat">포인트</div>
+          <div class="card-name">페이북 캘린더</div>
+        </div>
+        <div class="card-meta">
+          <span class="month-cnt">이달 0일</span>
+          <a class="open-link" href="https://ui.vpay.co.kr/s/IqZm/785?landingId=P0643PG001P">열기 ↗</a>
+        </div>
+        <svg class="stamp" viewBox="0 0 40 40" fill="none">
+          <circle cx="20" cy="20" r="17" stroke="currentColor" stroke-width="2.5" stroke-dasharray="3 2"/>
+          <path d="M12.5 20.5L17.5 25.5L28 14.5" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <div class="card" data-id="c_1796629450220">
+        <div>
+          <div class="card-cat">금융</div>
+          <div class="card-name">SOL 출석퀴즈</div>
+        </div>
+        <div class="card-meta">
+          <span class="month-cnt">이달 0일</span>
+          <a class="open-link" href="https://nsol.shinhan.com/link.html?pr_id=VU0001R0001F01&pid=GO0605S0001F01&prdCode=2312160013">열기 ↗</a>
+        </div>
+        <svg class="stamp" viewBox="0 0 40 40" fill="none">
+          <circle cx="20" cy="20" r="17" stroke="currentColor" stroke-width="2.5" stroke-dasharray="3 2"/>
+          <path d="M12.5 20.5L17.5 25.5L28 14.5" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <div class="card" data-id="c_1796629742449">
+        <div>
+          <div class="card-cat">포인트</div>
+          <div class="card-name">SOL 처음크루</div>
+        </div>
+        <div class="card-meta">
+          <span class="month-cnt">이달 0일</span>
+          <a class="open-link" href="https://nsol.shinhan.com/link.html?pr_id=VU0001R0001F01&pid=GO0404S0001F01">열기 ↗</a>
+        </div>
+        <svg class="stamp" viewBox="0 0 40 40" fill="none">
+          <circle cx="20" cy="20" r="17" stroke="currentColor" stroke-width="2.5" stroke-dasharray="3 2"/>
+          <path d="M12.5 20.5L17.5 25.5L28 14.5" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <div class="card" data-id="c_1796629975724">
+        <div>
+          <div class="card-cat">포인트</div>
+          <div class="card-name">SOL 12월</div>
+        </div>
+        <div class="card-meta">
+          <span class="month-cnt">이달 0일</span>
+          <a class="open-link" href="https://nsol.shinhan.com/link.html?pr_id=SP1301H0012F01&evntSeq=11318">열기 ↗</a>
+        </div>
+        <svg class="stamp" viewBox="0 0 40 40" fill="none">
+          <circle cx="20" cy="20" r="17" stroke="currentColor" stroke-width="2.5" stroke-dasharray="3 2"/>
+          <path d="M12.5 20.5L17.5 25.5L28 14.5" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <div class="card" data-id="c_1796630067997">
+        <div>
+          <div class="card-cat">포인트</div>
+          <div class="card-name">페이북 출첵</div>
+        </div>
+        <div class="card-meta">
+          <span class="month-cnt">이달 0일</span>
+          <a class="open-link" href="https://ui.vpay.co.kr/s/IqZm/785?landingId=P0607PG001R">열기 ↗</a>
+        </div>
+        <svg class="stamp" viewBox="0 0 40 40" fill="none">
+          <circle cx="20" cy="20" r="17" stroke="currentColor" stroke-width="2.5" stroke-dasharray="3 2"/>
+          <path d="M12.5 20.5L17.5 25.5L28 14.5" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <div class="card" data-id="c_1796634747875">
+        <div>
+          <div class="card-cat">금융</div>
+          <div class="card-name">하나은행 출석체크</div>
+        </div>
+        <div class="card-meta">
+          <span class="month-cnt">이달 0일</span>
+          <a class="open-link" href="https://oqf.hanabank.com/oqf/oneqfirst.jsp?screenId=LFNB0102003003&query=%7B%22evntId%22%3A%2210300180%22%7D">열기 ↗</a>
+        </div>
+        <svg class="stamp" viewBox="0 0 40 40" fill="none">
+          <circle cx="20" cy="20" r="17" stroke="currentColor" stroke-width="2.5" stroke-dasharray="3 2"/>
+          <path d="M12.5 20.5L17.5 25.5L28 14.5" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <div class="card" data-id="c_1796634823986">
+        <div>
+          <div class="card-cat">금융</div>
+          <div class="card-name">SOL 밸런스게임</div>
+        </div>
+        <div class="card-meta">
+          <span class="month-cnt">이달 0일</span>
+          <a class="open-link" href="https://nsol.shinhan.com/link.html?pr_id=SP1326S0001F01&prdCode=NSPC00000319">열기 ↗</a>
+        </div>
+        <svg class="stamp" viewBox="0 0 40 40" fill="none">
+          <circle cx="20" cy="20" r="17" stroke="currentColor" stroke-width="2.5" stroke-dasharray="3 2"/>
+          <path d="M12.5 20.5L17.5 25.5L28 14.5" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <div class="card" data-id="c_1796634961762">
+        <div>
+          <div class="card-cat">포인트</div>
+          <div class="card-name">H.point</div>
+        </div>
+        <div class="card-meta">
+          <span class="month-cnt">이달 0일</span>
+          <a class="open-link" href="https://www.h-point.co.kr/cma/invite.nhd?scheme=evntPtc?eventId=388513">열기 ↗</a>
+        </div>
+        <svg class="stamp" viewBox="0 0 40 40" fill="none">
+          <circle cx="20" cy="20" r="17" stroke="currentColor" stroke-width="2.5" stroke-dasharray="3 2"/>
+          <path d="M12.5 20.5L17.5 25.5L28 14.5" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <div class="card" data-id="c_1796635006198">
+        <div>
+          <div class="card-cat">금융</div>
+          <div class="card-name">하나은행 OX</div>
+        </div>
+        <div class="card-meta">
+          <span class="month-cnt">이달 0일</span>
+          <a class="open-link" href="https://oqf.hanabank.com/oqf/oneqfirst.jsp?screenId=LFNB0102005001">열기 ↗</a>
+        </div>
+        <svg class="stamp" viewBox="0 0 40 40" fill="none">
+          <circle cx="20" cy="20" r="17" stroke="currentColor" stroke-width="2.5" stroke-dasharray="3 2"/>
+          <path d="M12.5 20.5L17.5 25.5L28 14.5" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <div class="card" data-id="c_1796635039575">
+        <div>
+          <div class="card-cat">금융</div>
+          <div class="card-name">케이뱅크 돈나무</div>
+        </div>
+        <div class="card-meta">
+          <span class="month-cnt">이달 0일</span>
+          <a class="open-link" href="https://m.kbanknow.com/banking/k/Qa3p3v2">열기 ↗</a>
+        </div>
+        <svg class="stamp" viewBox="0 0 40 40" fill="none">
+          <circle cx="20" cy="20" r="17" stroke="currentColor" stroke-width="2.5" stroke-dasharray="3 2"/>
+          <path d="M12.5 20.5L17.5 25.5L28 14.5" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <div class="card" data-id="c_1796635067575">
+        <div>
+          <div class="card-cat">금융</div>
+          <div class="card-name">SOL 룰렛</div>
+        </div>
+        <div class="card-meta">
+          <span class="month-cnt">이달 0일</span>
+          <a class="open-link" href="https://nsol.shinhan.com/link.html?pr_id=SP1301H0012F01&evntSeq=10881">열기 ↗</a>
+        </div>
+        <svg class="stamp" viewBox="0 0 40 40" fill="none">
+          <circle cx="20" cy="20" r="17" stroke="currentColor" stroke-width="2.5" stroke-dasharray="3 2"/>
+          <path d="M12.5 20.5L17.5 25.5L28 14.5" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <div class="card" data-id="c_1796635113647">
+        <div>
+          <div class="card-cat">금융</div>
+          <div class="card-name">KB 머니트리</div>
+        </div>
+        <div class="card-meta">
+          <span class="month-cnt">이달 0일</span>
+          <a class="open-link" href="https://obank.kbstar.com/quics?page=C041244&scheme=kbbank&pageid=D016648">열기 ↗</a>
+        </div>
+        <svg class="stamp" viewBox="0 0 40 40" fill="none">
+          <circle cx="20" cy="20" r="17" stroke="currentColor" stroke-width="2.5" stroke-dasharray="3 2"/>
+          <path d="M12.5 20.5L17.5 25.5L28 14.5" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <div class="card" data-id="c_1796635137979">
+        <div>
+          <div class="card-cat">쇼핑</div>
+          <div class="card-name">오늘의가든</div>
+        </div>
+        <div class="card-meta">
+          <span class="month-cnt">이달 0일</span>
+          <a class="open-link" href="https://ozip.me/57bdFkH">열기 ↗</a>
+        </div>
+        <svg class="stamp" viewBox="0 0 40 40" fill="none">
+          <circle cx="20" cy="20" r="17" stroke="currentColor" stroke-width="2.5" stroke-dasharray="3 2"/>
+          <path d="M12.5 20.5L17.5 25.5L28 14.5" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <div class="card" data-id="c_1796636107486">
+        <div>
+          <div class="card-cat">필수!!리워드</div>
+          <div class="card-name">SOL 처음크루</div>
+        </div>
+        <div class="card-meta">
+          <span class="month-cnt">이달 0일</span>
+          <a class="open-link" href="https://nsol.shinhan.com/link.html?pr_id=VU0001R0001F01&pid=GO0404S0001F01">열기 ↗</a>
+        </div>
+        <svg class="stamp" viewBox="0 0 40 40" fill="none">
+          <circle cx="20" cy="20" r="17" stroke="currentColor" stroke-width="2.5" stroke-dasharray="3 2"/>
+          <path d="M12.5 20.5L17.5 25.5L28 14.5" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <div class="card" data-id="c_1796642956166">
+        <div>
+          <div class="card-cat">출석체크</div>
+          <div class="card-name">CU 출첵</div>
+        </div>
+        <div class="card-meta">
+          <span class="month-cnt">이달 0일</span>
+          <a class="open-link" href="https://www.pocketcu.co.kr/deepLink/checkAppInstall?viewType=1&viewUrl=/event/eventView/9005261111738">열기 ↗</a>
+        </div>
+        <svg class="stamp" viewBox="0 0 40 40" fill="none">
+          <circle cx="20" cy="20" r="17" stroke="currentColor" stroke-width="2.5" stroke-dasharray="3 2"/>
+          <path d="M12.5 20.5L17.5 25.5L28 14.5" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <div class="card" data-id="c_1796712310802">
+        <div>
+          <div class="card-cat">출석체크</div>
+          <div class="card-name">우체국뱅크</div>
+        </div>
+        <div class="card-meta">
+          <span class="month-cnt">이달 0일</span>
+          <a class="open-link" href="https://m.epostbank.go.kr/MWEVDM00MS.do?evetId=622">열기 ↗</a>
+        </div>
+        <svg class="stamp" viewBox="0 0 40 40" fill="none">
+          <circle cx="20" cy="20" r="17" stroke="currentColor" stroke-width="2.5" stroke-dasharray="3 2"/>
+          <path d="M12.5 20.5L17.5 25.5L28 14.5" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <div class="card" data-id="c_cherrywalk">
+        <div>
+          <div class="card-cat">출석체크</div>
+          <div class="card-name">체리워크</div>
+        </div>
+        <div class="card-meta">
+          <span class="month-cnt">이달 0일</span>
+          <a class="open-link" href="https://cherry.charity/public/entry?url=/&se=chywlk">열기 ↗</a>
+        </div>
+        <svg class="stamp" viewBox="0 0 40 40" fill="none">
+          <circle cx="20" cy="20" r="17" stroke="currentColor" stroke-width="2.5" stroke-dasharray="3 2"/>
+          <path d="M12.5 20.5L17.5 25.5L28 14.5" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <div class="card" data-id="c_samsungfire_lounge">
+        <div>
+          <div class="card-cat">출석체크</div>
+          <div class="card-name">삼성화재 라운지</div>
+        </div>
+        <div class="card-meta">
+          <span class="month-cnt">이달 0일</span>
+          <a class="open-link" href="https://chac.samsungfire.com/care/mobile/service/gate.html">열기 ↗</a>
+        </div>
+        <svg class="stamp" viewBox="0 0 40 40" fill="none">
+          <circle cx="20" cy="20" r="17" stroke="currentColor" stroke-width="2.5" stroke-dasharray="3 2"/>
+          <path d="M12.5 20.5L17.5 25.5L28 14.5" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <div class="card" data-id="c_kb_checkin">
+        <div>
+          <div class="card-cat">출석체크</div>
+          <div class="card-name">KB 출석체크</div>
+        </div>
+        <div class="card-meta">
+          <span class="month-cnt">이달 0일</span>
+          <a class="open-link" href="https://obank.kbstar.com/quics?page=C041244&scheme=kbbank">열기 ↗</a>
+        </div>
+        <svg class="stamp" viewBox="0 0 40 40" fill="none">
+          <circle cx="20" cy="20" r="17" stroke="currentColor" stroke-width="2.5" stroke-dasharray="3 2"/>
+          <path d="M12.5 20.5L17.5 25.5L28 14.5" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <div class="card" data-id="c_kbpay">
+        <div>
+          <div class="card-cat">출석체크</div>
+          <div class="card-name">KB Pay</div>
+        </div>
+        <div class="card-meta">
+          <span class="month-cnt">이달 0일</span>
+          <a class="open-link" href="https://m.kbcard.com/CMN/DVIEW/MOAMCXHCOFNC0010?appHm=kbpay&reUrl=/">열기 ↗</a>
+        </div>
+        <svg class="stamp" viewBox="0 0 40 40" fill="none">
+          <circle cx="20" cy="20" r="17" stroke="currentColor" stroke-width="2.5" stroke-dasharray="3 2"/>
+          <path d="M12.5 20.5L17.5 25.5L28 14.5" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <div class="card" data-id="c_shinhancard_quiz">
+        <div>
+          <div class="card-cat">출석체크</div>
+          <div class="card-name">신한카드 퀴즈</div>
+        </div>
+        <div class="card-meta">
+          <span class="month-cnt">이달 0일</span>
+          <a class="open-link" href="https://pay.shinhancard.com/pay/PAYFM005N/PAYFM005J01.shc?screenId=NATIVE%7CRBFNA8021X01">열기 ↗</a>
+        </div>
+        <svg class="stamp" viewBox="0 0 40 40" fill="none">
+          <circle cx="20" cy="20" r="17" stroke="currentColor" stroke-width="2.5" stroke-dasharray="3 2"/>
+          <path d="M12.5 20.5L17.5 25.5L28 14.5" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <div class="card" data-id="c_thehyundai_hi">
+        <div>
+          <div class="card-cat">출석체크</div>
+          <div class="card-name">더현대 Hi</div>
+        </div>
+        <div class="card-meta">
+          <span class="month-cnt">이달 0일</span>
+          <a class="open-link" href="https://hi.thehyundai.com/deepLinkGate?path=%2Fpromotion%2Fevent%2Fdetail%3FeventNo%3D00011161">열기 ↗</a>
+        </div>
+        <svg class="stamp" viewBox="0 0 40 40" fill="none">
+          <circle cx="20" cy="20" r="17" stroke="currentColor" stroke-width="2.5" stroke-dasharray="3 2"/>
+          <path d="M12.5 20.5L17.5 25.5L28 14.5" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <div class="empty-msg" id="emptyMsg" style="display: none;"></div>
+    </section>
+
+    <section class="weekend-rest" id="weekendRestSection" style="display: none;">
+      <button type="button" class="weekend-rest-toggle" id="weekendRestToggle">
+        <span id="weekendRestTitle">🌙 주말엔 쉬어요 (0개)</span>
+        <span id="weekendRestArrow">펼치기 ▾</span>
+      </button>
+      <div class="weekend-rest-grid" id="weekendRestGrid"></div>
+    </section>
+
+    <section class="steps-card" id="stepsCard">
+      <div class="steps-head">
+        <div class="steps-title">🚶 오늘 걸음수 리워드 <span class="steps-month" id="stepsRatio"></span></div>
+        <div class="steps-month" id="stepsMonthCnt">이달 0일</div>
+      </div>
+      <div class="steps-sub-list" id="stepsSubList"></div>
+      <div class="sync-banner" id="stepsSyncBanner" style="margin-bottom: 10px;">
+        <span>새로 넣거나 바꾼 걸음수 링크는 아래 버튼을 눌러야 바로 열려요.</span>
+        <a class="sync-btn" href="prompt:걸음수 리워드에 새로 넣거나 바꾼 링크를 열리게 반영해 줘">링크 반영하기 ↗</a>
+      </div>
+      <div id="staticStepAnchors" style="display:none;">
+        <a href="https://mnbank2.kbstar.com/mquics?asfilecode=1040094&page=D019873">KB</a>
+        <a href="https://deeplink.monimo.com/api/v1/click/z6oVFztxXEOQJrGkMGjEcQ?deeplink_custom_path=monimoapp%3A%2F%2Fadbrix%3FGNB%3D3000">모니모 걷기</a>
+      </div>
+      <div class="steps-body" id="stepsToggleBtn" role="button" tabindex="0">
+        <div>
+          <div class="steps-check-title" id="stepsCheckTitle">만보기 · 걸음수 목표 체크</div>
+          <div class="steps-check-sub" id="stepsCheckSub">아래에 리워드 앱을 추가할 수도 있어요</div>
+        </div>
+        <span class="steps-badge" id="stepsBadge">미완료</span>
+      </div>
+      <form class="steps-add-row" id="stepsAddForm">
+        <input type="text" class="steps-add-input" id="stepsNewName" placeholder="걸음수 앱 추가 (예: 토스 만보기)" maxlength="24" />
+        <button type="submit" class="steps-add-btn">+ 추가</button>
+        <input type="text" class="steps-add-input steps-add-url" id="stepsNewUrl" placeholder="바로가기 링크 (선택, https://...)" />
+      </form>
+      <div class="steps-alarm-row">
+        <label class="steps-alarm-left" for="stepsAlarmTime">
+          <span>🔔 밤 알림</span>
+          <input type="time" class="steps-alarm-input" id="stepsAlarmTime" value="21:30" />
+        </label>
+        <a class="steps-sync-link" id="stepsSyncLink" href="prompt:출석체크 보드의 걸음수 밤 알림 시간 변경 반영해 줘.">알림 시간 반영 ↗</a>
+      </div>
+    </section>
+
+    <section class="month-card">
+      <div class="month-head">
+        <div class="month-title" id="monthTitle">이번 달 출석 기록</div>
+        <div class="month-total" id="monthTotal">누적 0회</div>
+      </div>
+      <div class="cal-dots" id="calDots"></div>
+    </section>
+  </div>
+
+  <div class="modal-backdrop" id="editModal">
+    <div class="modal-sheet">
+      <h2 class="modal-title">앱 정보 수정</h2>
+      <form id="editForm">
+        <div class="modal-field">
+          <label for="editName">앱 이름</label>
+          <input type="text" id="editName" maxlength="20" required />
+        </div>
+        <div class="modal-field">
+          <label for="editCat">분류</label>
+          <select id="editCat">
+            <option value="포인트">포인트</option>
+            <option value="쇼핑">쇼핑</option>
+            <option value="금융">금융</option>
+            <option value="통신">통신</option>
+            <option value="멤버십">멤버십</option>
+            <option value="편의점">편의점</option>
+            <option value="결제">결제</option>
+            <option value="리워드">리워드</option>
+            <option value="기타">기타</option>
+          </select>
+        </div>
+        <div class="modal-field">
+          <label for="editUrl">연결 URL</label>
+          <input type="url" id="editUrl" placeholder="https://..." />
+        </div>
+        <div class="modal-field">
+          <label>운영 요일</label>
+          <div class="sched-toggle" id="editSchedToggle">
+            <button type="button" class="sched-opt on" data-sched="daily">매일</button>
+            <button type="button" class="sched-opt" data-sched="weekday">평일만 (월~금)</button>
+          </div>
+        </div>
+        <div class="modal-field">
+          <label for="editOpenTime">참여 시작 시간 (비우면 언제든 가능)</label>
+          <div class="time-row">
+            <input type="time" id="editOpenTime" />
+            <button type="button" class="sched-opt" id="openTime10Btn">10:00</button>
+            <button type="button" class="sched-opt" id="openTimeClearBtn">항상</button>
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn-danger" id="editDelete">삭제</button>
+          <button type="button" class="btn-ghost" id="editCancel">취소</button>
+          <button type="submit" class="btn-primary">저장</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="catModal">
+    <div class="modal-sheet">
+      <h2 class="modal-title">카테고리 편집</h2>
+      <div class="cat-list" id="catList"></div>
+      <div class="modal-field">
+        <label>새 카테고리 추가 (색상 선택 후 이름 입력)</label>
+        <div class="palette-row" id="newCatPalette"></div>
+        <div class="cat-add-row">
+          <input type="text" id="newCatName" placeholder="예: 설문, 만보기" maxlength="12" />
+          <button type="button" class="add-submit" id="addCatBtn">추가</button>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn-primary" id="catClose">완료</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-msg" id="toastMsg"></div>
+
+  <script>
+    const PALETTE = ['#2563eb', '#16a34a', '#d97706', '#9333ea', '#e04f33', '#db2777', '#0891b2', '#64748b'];
+    const DEFAULT_CATS = [
+      { name: '출석체크', color: '#2563eb' },
+      { name: '키우기', color: '#16a34a' },
+      { name: '퀴즈·게임', color: '#d97706' },
+      { name: '리워드·포인트', color: '#9333ea' },
+      { name: '기타', color: '#64748b' }
+    ];
+
+    const DEFAULT_APPS = [
+      { id: 'tmembership', name: 'T멤버십', cat: '출석체크', url: 'https://m.sktmembership.co.kr/l/oIQHQr' },
+      { id: 'uplusone', name: '유플러스원', cat: '출석체크', url: 'https://m.lguplus.com/apcm/html-push?url=/' },
+      { id: 'lgmembership', name: '엘지멤버십', cat: '출석체크', url: 'https://freed.onelink.me/vF8T/7bmtbibt?deep_link_value=/index.html?wv=https://event.ext.membership.lge.co.kr/levelup-2026-dec' },
+      { id: 'lstamp', name: '롯데온 엘스탬프', cat: '출석체크', url: 'https://on.lotteon.com/ht0grmx' },
+      { id: 'lotteon', name: '롯데온 출첵', cat: '출석체크', url: 'https://on.lotteon.com/q7dambo' },
+      { id: 'emart', name: '이마트', cat: '출석체크', url: 'https://emart.kr/Ha12Z' },
+      { id: 'ohouse', name: '오늘의집', cat: '출석체크', url: 'https://link.ohou.se/pycozx' },
+      { id: 'cu', name: '씨유(포켓CU)', cat: '출석체크', url: 'https://play.google.com/store/apps/details?id=com.bgfcu.membership' },
+      { id: 'okcashbag', name: 'OK캐쉬백', cat: '필수!!리워드', url: 'https://okcashbag.onelink.me/NeHz/alovv2nz' },
+      { id: 'supersol', name: 'SOL 코스피종가', cat: '퀴즈·게임', url: 'https://nsol.shinhan.com/link.html?pr_id=SP0501H0031F02&code=UBWN1KD' },
+      { id: 'paybooc', name: '페이북', cat: '출석체크', url: 'https://web.paybooc.co.kr/' },
+      { id: 'monimo', name: '모니머니', cat: '리워드·포인트', url: 'https://deeplink.monimo.com/api/v1/click/z6oVFztxXEOQJrGkMGjEcQ?deeplink_custom_path=monimoapp%3A%2F%2Fadbrix%3FGNB%3D3000%26url%3Dhttps%253A%252F%252Fm.monimo.com%252Fmonimo%252Fbenefit%252Fmission%252FPGIFPMCBenefitMissionStoreMain001' },
+      { id: 'damoum', name: '다모음', cat: '퀴즈·게임', url: 'https://web-damoum.danalpay.com/roulette/' },
+      { id: 'tiktok', name: '틱톡 출첵', cat: '리워드·포인트', url: 'https://snssdk473824.onelink.me/4P4E?af_dp=snssdk473824%3A%2F%2Fwebview%3Furl%3Dhttps%253A%252F%252Finapp.tiktokv.com%252Ffalcon%252Fincentive_campaign%252Fgold_coin.html%253Fshould_full_screen%253D1%2526hide_nav_bar%253D1%2526__status_bar%253Dtrue' },
+      { id: 'c_1796629401829', name: '페이북 캘린더', cat: '이벤트', url: 'https://ui.vpay.co.kr/s/IqZm/785?landingId=P0643PG001P' },
+      { id: 'c_1796629450220', name: 'SOL 출석퀴즈', cat: '퀴즈·게임', url: 'https://nsol.shinhan.com/link.html?pr_id=VU0001R0001F01&pid=GO0605S0001F01&prdCode=2312160013' },
+      { id: 'c_1796629742449', name: 'SOL 처음크루', cat: '리워드·포인트', url: 'https://nsol.shinhan.com/link.html?pr_id=VU0001R0001F01&pid=GO0404S0001F01' },
+      { id: 'c_1796629975724', name: 'SOL 12월', cat: '리워드·포인트', url: 'https://nsol.shinhan.com/link.html?pr_id=SP1301H0012F01&evntSeq=11318' },
+      { id: 'c_1796630067997', name: '페이북 출첵', cat: '출석체크', url: 'https://ui.vpay.co.kr/s/IqZm/785?landingId=P0607PG001R' },
+      { id: 'c_1796634747875', name: '하나은행 출석체크', cat: '출석체크', url: 'https://oqf.hanabank.com/oqf/oneqfirst.jsp?screenId=LFNB0102003003&query=%7B%22evntId%22%3A%2210300180%22%7D' },
+      { id: 'c_1796634823986', name: 'SOL 밸런스게임', cat: '퀴즈·게임', url: 'https://nsol.shinhan.com/link.html?pr_id=SP1326S0001F01&prdCode=NSPC00000319' },
+      { id: 'c_1796634961762', name: 'H.point', cat: '리워드·포인트', url: 'https://www.h-point.co.kr/cma/invite.nhd?scheme=evntPtc?eventId=388513' },
+      { id: 'c_1796635006198', name: '하나은행 OX', cat: '퀴즈·게임', url: 'https://oqf.hanabank.com/oqf/oneqfirst.jsp?screenId=LFNB0102005001' },
+      { id: 'c_1796635039575', name: '케이뱅크 돈나무', cat: '키우기', url: 'https://m.kbanknow.com/banking/k/Qa3p3v2' },
+      { id: 'c_1796635067575', name: 'SOL 룰렛', cat: '퀴즈·게임', url: 'https://nsol.shinhan.com/link.html?pr_id=SP1301H0012F01&evntSeq=10881' },
+      { id: 'c_1796635113647', name: 'KB 머니트리', cat: '키우기', url: 'https://obank.kbstar.com/quics?page=C041244&scheme=kbbank&pageid=D016648' },
+      { id: 'c_1796635137979', name: '오늘의가든', cat: '키우기', url: 'https://ozip.me/57bdFkH' },
+      { id: 'c_1796636107486', name: 'SOL 처음크루', cat: '필수!!리워드', url: 'https://nsol.shinhan.com/link.html?pr_id=VU0001R0001F01&pid=GO0404S0001F01' },
+      { id: 'c_1796642956166', name: 'CU 출첵', cat: '출석체크', url: 'https://www.pocketcu.co.kr/deepLink/checkAppInstall?viewType=1&viewUrl=/event/eventView/9005261111738' },
+      { id: 'c_1796712310802', name: '우체국뱅크', cat: '출석체크', url: 'https://m.epostbank.go.kr/MWEVDM00MS.do?evetId=622' },
+      { id: 'c_cherrywalk', name: '체리워크', cat: '출석체크', url: 'https://cherry.charity/public/entry?url=/&se=chywlk' },
+      { id: 'c_samsungfire_lounge', name: '삼성화재 라운지', cat: '출석체크', url: 'https://chac.samsungfire.com/care/mobile/service/gate.html' },
+      { id: 'c_kb_checkin', name: 'KB 출석체크', cat: '출석체크', url: 'https://obank.kbstar.com/quics?page=C041244&scheme=kbbank' },
+      { id: 'c_kbpay', name: 'KB Pay', cat: '출석체크', url: 'https://m.kbcard.com/CMN/DVIEW/MOAMCXHCOFNC0010?appHm=kbpay&reUrl=/' },
+      { id: 'c_shinhancard_quiz', name: '신한카드 퀴즈', cat: '출석체크', url: 'https://pay.shinhancard.com/pay/PAYFM005N/PAYFM005J01.shc?screenId=NATIVE%7CRBFNA8021X01' },
+      { id: 'c_thehyundai_hi', name: '더현대 Hi', cat: '출석체크', url: 'https://hi.thehyundai.com/deepLinkGate?path=%2Fpromotion%2Fevent%2Fdetail%3FeventNo%3D00011161' }
+    ];
+
+    function getCategories() {
+      const raw = localStorage.getItem('cats_config');
+      if (raw) {
+        try {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+        } catch (_) {}
+      }
+      return DEFAULT_CATS.map(c => ({ ...c }));
+    }
+
+    function saveCategories(cats) {
+      localStorage.setItem('cats_config', JSON.stringify(cats));
+    }
+
+    function getCatColor(catName) {
+      const found = getCategories().find(c => c.name === catName);
+      if (found) return found.color;
+      return '#64748b';
+    }
+
+    function migrateCategoryName(oldName, newName) {
+      if (!oldName || !newName || oldName === newName) return;
+      DEFAULT_APPS.forEach(def => {
+        const key = `override_app:${def.id}`;
+        const raw = localStorage.getItem(key);
+        let obj = { name: def.name, cat: def.cat, url: def.url };
+        if (raw) {
+          try { obj = { ...obj, ...JSON.parse(raw) }; } catch (_) {}
+        }
+        if (obj.cat === oldName) {
+          obj.cat = newName;
+          localStorage.setItem(key, JSON.stringify(obj));
+        }
+      });
+      getCustomApps().forEach(app => {
+        if (app.cat === oldName) {
+          app.cat = newName;
+          localStorage.setItem(`custom_app:${app.id}`, JSON.stringify(app));
+        }
+      });
+      if (currentCatFilter === oldName) currentCatFilter = newName;
+    }
+
+    function syncCategorySelects(extraCat) {
+      const cats = getCategories();
+      const names = cats.map(c => c.name);
+      [document.getElementById('newCat'), document.getElementById('editCat')].forEach(sel => {
+        if (!sel) return;
+        const prev = sel.value;
+        const list = (extraCat && !names.includes(extraCat)) ? [...names, extraCat] : names;
+        sel.innerHTML = list.map(n => `<option value="${n}">${n}</option>`).join('');
+        if (list.includes(prev)) sel.value = prev;
+      });
+    }
+
+    function getTodayStr() {
+      const d = new Date();
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    }
+
+    const todayStr = getTodayStr();
+    const weekdays = ['일', '월', '화', '수', '목', '금', '토'];
+    const now = new Date();
+    const isWeekend = (now.getDay() === 0 || now.getDay() === 6);
+    document.getElementById('todayLabel').textContent =
+      `${now.getMonth() + 1}.${now.getDate()} (${weekdays[now.getDay()]})`;
+
+    let currentFilter = 'all';
+    let currentCatFilter = 'all';
+    let reorderMode = false;
+
+    function getAppsOrder() {
+      const raw = localStorage.getItem('apps_order');
+      if (raw) {
+        try {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) return parsed;
+        } catch (_) {}
+      }
+      return [];
+    }
+
+    function saveAppsOrder(ids) {
+      localStorage.setItem('apps_order', JSON.stringify(ids));
+    }
+
+    function getOrderedApps() {
+      const apps = getAllApps();
+      const order = getAppsOrder();
+      if (!order.length) return apps;
+      const rank = new Map(order.map((id, idx) => [id, idx]));
+      return [...apps].sort((a, b) => {
+        const ra = rank.has(a.id) ? rank.get(a.id) : 999999;
+        const rb = rank.has(b.id) ? rank.get(b.id) : 999999;
+        return ra - rb;
+      });
+    }
+
+    function moveApp(appId, dir) {
+      const ordered = getOrderedApps();
+      const visibleIds = ordered
+        .filter(app => {
+          const done = isDone(todayStr, app.id);
+          const matchStatus =
+            currentFilter === 'all' ||
+            (currentFilter === 'todo' && !done) ||
+            (currentFilter === 'done' && done);
+          const matchCat = currentCatFilter === 'all' || app.cat === currentCatFilter;
+          return matchStatus && matchCat;
+        })
+        .map(a => a.id);
+
+      const vIdx = visibleIds.indexOf(appId);
+      const targetVIdx = vIdx + dir;
+      if (vIdx < 0 || targetVIdx < 0 || targetVIdx >= visibleIds.length) return;
+
+      const targetId = visibleIds[targetVIdx];
+      const allIds = ordered.map(a => a.id);
+      const i1 = allIds.indexOf(appId);
+      const i2 = allIds.indexOf(targetId);
+      if (i1 < 0 || i2 < 0) return;
+
+      [allIds[i1], allIds[i2]] = [allIds[i2], allIds[i1]];
+      saveAppsOrder(allIds);
+      render();
+    }
+
+    function moveAppTo(fromId, toId) {
+      if (!fromId || !toId || fromId === toId) return;
+      const ordered = getOrderedApps();
+      const allIds = ordered.map(a => a.id);
+      const fromIdx = allIds.indexOf(fromId);
+      const toIdx = allIds.indexOf(toId);
+      if (fromIdx < 0 || toIdx < 0) return;
+      const [moved] = allIds.splice(fromIdx, 1);
+      allIds.splice(toIdx, 0, moved);
+      saveAppsOrder(allIds);
+      render();
+    }
+
+    function ensureOrderBtns(card, appId) {
+      if (card.querySelector('.order-btns')) return;
+      const box = document.createElement('div');
+      box.className = 'order-btns';
+      const prevBtn = document.createElement('button');
+      prevBtn.type = 'button';
+      prevBtn.className = 'ord-btn';
+      prevBtn.textContent = '◀ 앞으로';
+      prevBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        moveApp(appId, -1);
+      });
+      const nextBtn = document.createElement('button');
+      nextBtn.type = 'button';
+      nextBtn.className = 'ord-btn';
+      nextBtn.textContent = '뒤로 ▶';
+      nextBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        moveApp(appId, 1);
+      });
+      box.appendChild(prevBtn);
+      box.appendChild(nextBtn);
+      card.appendChild(box);
+    }
+
+    function renderCatBar() {
+      const bar = document.getElementById('catBar');
+      if (!bar) return;
+      const cats = getCategories();
+      bar.innerHTML = '';
+
+      const allBtn = document.createElement('button');
+      allBtn.type = 'button';
+      allBtn.className = `cat-pill all-pill${currentCatFilter === 'all' ? ' active' : ''}`;
+      allBtn.textContent = '전체 분류';
+      allBtn.addEventListener('click', () => {
+        currentCatFilter = 'all';
+        render();
+      });
+      bar.appendChild(allBtn);
+
+      cats.forEach(c => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `cat-pill${currentCatFilter === c.name ? ' active' : ''}`;
+        btn.style.setProperty('--cat-color', c.color);
+        btn.innerHTML = `<span class="dot"></span>${c.name}`;
+        btn.addEventListener('click', () => {
+          currentCatFilter = currentCatFilter === c.name ? 'all' : c.name;
+          render();
+        });
+        bar.appendChild(btn);
+      });
+
+      const editBtn = document.createElement('button');
+      editBtn.type = 'button';
+      editBtn.className = 'cat-edit-btn';
+      editBtn.textContent = '⚙️ 분류 편집';
+      editBtn.addEventListener('click', openCatModal);
+      bar.appendChild(editBtn);
+    }
+
+    function getCustomApps() {
+      const list = [];
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k && k.startsWith('custom_app:')) {
+          try {
+            list.push(JSON.parse(localStorage.getItem(k)));
+          } catch (_) {}
+        }
+      }
+      list.sort((a, b) => String(a.id).localeCompare(String(b.id)));
+      return list;
+    }
+
+    function getAllApps() {
+      const defIds = new Set(DEFAULT_APPS.map(d => d.id));
+      const extras = getCustomApps().filter(a => !defIds.has(a.id));
+      const merged = [...DEFAULT_APPS, ...extras];
+      return merged
+        .filter(a => localStorage.getItem(`hidden_app:${a.id}`) !== '1')
+        .map(a => {
+          const ov = localStorage.getItem(`override_app:${a.id}`);
+          if (ov) {
+            try { return { ...a, ...JSON.parse(ov) }; } catch (_) {}
+          }
+          return a;
+        });
+    }
+
+    function isDone(dateStr, id) {
+      return localStorage.getItem(`stamp:${dateStr}:${id}`) === '1';
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toastMsg');
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.add('show');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+    }
+
+    function isBeforeOpenTime(openTime) {
+      if (!openTime) return false;
+      const parts = String(openTime).split(':');
+      if (parts.length < 2) return false;
+      const hh = Number(parts[0]);
+      const mm = Number(parts[1]);
+      if (Number.isNaN(hh) || Number.isNaN(mm)) return false;
+      const cur = new Date();
+      return (cur.getHours() * 60 + cur.getMinutes()) < (hh * 60 + mm);
+    }
+
+    function toggleStamp(id) {
+      const key = `stamp:${todayStr}:${id}`;
+      if (localStorage.getItem(key) === '1') {
+        localStorage.removeItem(key);
+      } else {
+        const app = getAllApps().find(a => a.id === id);
+        if (app && isBeforeOpenTime(app.openTime)) {
+          showToast(`🕙 ${app.openTime}부터 체크할 수 있어요`);
+          return;
+        }
+        localStorage.setItem(key, '1');
+      }
+      render();
+    }
+
+    function getMonthStreak(id) {
+      const prefix = `stamp:${todayStr.slice(0, 7)}-`;
+      let cnt = 0;
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k && k.startsWith(prefix) && k.endsWith(`:${id}`) && localStorage.getItem(k) === '1') {
+          cnt++;
+        }
+      }
+      return cnt;
+    }
+
+    function render() {
+      syncCategorySelects();
+      renderCatBar();
+      const apps = getOrderedApps();
+      const activeApps = isWeekend ? apps.filter(a => !a.weekdayOnly) : apps;
+      const restApps = isWeekend ? apps.filter(a => a.weekdayOnly) : [];
+      const doneCount = activeApps.filter(a => isDone(todayStr, a.id)).length;
+      const total = activeApps.length;
+      const pct = total ? Math.round((doneCount / total) * 100) : 0;
+
+      document.getElementById('countText').innerHTML = `${doneCount} <span>/ ${total} 완료</span>`;
+      const pill = document.getElementById('pctPill');
+      pill.textContent = doneCount === total && total > 0 ? 'ALL CLEAR!' : `${pct}%`;
+      pill.classList.toggle('all-done', doneCount === total && total > 0);
+
+      const fill = document.getElementById('progressFill');
+      fill.style.width = `${pct}%`;
+      fill.classList.toggle('all-done', doneCount === total && total > 0);
+
+      const grid = document.getElementById('grid');
+      const restSection = document.getElementById('weekendRestSection');
+      const restGrid = document.getElementById('weekendRestGrid');
+      const emptyMsg = document.getElementById('emptyMsg');
+      grid.classList.toggle('reorder-mode', reorderMode);
+      const orderToggleBtn = document.getElementById('orderToggle');
+      if (orderToggleBtn) {
+        orderToggleBtn.classList.toggle('active', reorderMode);
+        orderToggleBtn.textContent = reorderMode ? '순서 완료' : '↕️ 순서';
+      }
+
+      // Remove only dynamically added custom cards; keep static cards & their <a> nodes intact
+      grid.querySelectorAll('.card[data-custom="1"]').forEach(el => el.remove());
+      if (restGrid) restGrid.querySelectorAll('.card[data-custom="1"]').forEach(el => el.remove());
+
+      const defMap = new Map(DEFAULT_APPS.map(d => [d.id, d]));
+      const visibleIds = new Set(apps.map(a => a.id));
+      DEFAULT_APPS.forEach(def => {
+        if (!visibleIds.has(def.id)) {
+          const c = document.querySelector(`.card[data-id="${def.id}"]`);
+          if (c) c.style.display = 'none';
+        }
+      });
+
+      let visibleCount = 0;
+
+      apps.forEach(app => {
+        const isRestToday = isWeekend && !!app.weekdayOnly;
+        const done = isDone(todayStr, app.id);
+        const matchStatus =
+          currentFilter === 'all' ||
+          (currentFilter === 'todo' && !done) ||
+          (currentFilter === 'done' && done);
+        const matchCat = currentCatFilter === 'all' || app.cat === currentCatFilter;
+        const show = !isRestToday && matchStatus && matchCat;
+
+        const def = defMap.get(app.id);
+        let card = def ? document.querySelector(`.card[data-id="${app.id}"]`) : null;
+        const locked = !done && isBeforeOpenTime(app.openTime);
+        const catHtml = `${app.cat}${app.weekdayOnly ? '<span class="weekday-badge">평일만</span>' : ''}${app.openTime ? `<span class="time-badge">🕙 ${app.openTime}~</span>` : ''}`;
+
+        if (card) {
+          card.style.display = (isRestToday || show) ? '' : 'none';
+          if (show) visibleCount++;
+
+          card.classList.toggle('done', done);
+          card.classList.toggle('time-locked', locked);
+          card.style.setProperty('--cat-color', getCatColor(app.cat));
+          card.querySelector('.card-cat').innerHTML = catHtml;
+          card.querySelector('.card-name').textContent = app.name;
+          card.querySelector('.month-cnt').textContent = `이달 ${getMonthStreak(app.id)}일`;
+
+          const link = card.querySelector('.open-link');
+          if (link) {
+            if (!app.url) {
+              link.style.display = 'none';
+            } else {
+              link.style.display = '';
+              if (app.url !== def.url) {
+                link.setAttribute('href', app.url);
+              } else if (link.getAttribute('href') !== def.url) {
+                link.setAttribute('href', def.url);
+              }
+            }
+          }
+          ensureOrderBtns(card, app.id);
+          if (isRestToday && restGrid) {
+            restGrid.appendChild(card);
+          } else {
+            grid.appendChild(card);
+          }
+        } else {
+          if (!isRestToday && !show) return;
+          if (show) visibleCount++;
+
+          card = document.createElement('div');
+          card.className = `card${done ? ' done' : ''}${locked ? ' time-locked' : ''}`;
+          card.dataset.id = app.id;
+          card.dataset.custom = '1';
+          card.style.setProperty('--cat-color', getCatColor(app.cat));
+          const linkHtml = app.url
+            ? `<a class="open-link" href="${app.url}">열기 ↗</a>`
+            : `<span>${done ? '오늘 완료' : '눌러서 도장'}</span>`;
+          card.innerHTML = `
+            <div>
+              <div class="card-cat">${catHtml}</div>
+              <div class="card-name">${app.name}</div>
+            </div>
+            <div class="card-meta">
+              <span class="month-cnt">이달 ${getMonthStreak(app.id)}일</span>
+              ${linkHtml}
+            </div>
+            <svg class="stamp" viewBox="0 0 40 40" fill="none">
+              <circle cx="20" cy="20" r="17" stroke="currentColor" stroke-width="2.5" stroke-dasharray="3 2"/>
+              <path d="M12.5 20.5L17.5 25.5L28 14.5" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          `;
+          ensureOrderBtns(card, app.id);
+          bindCardEvents(card, app.id);
+          if (isRestToday && restGrid) {
+            restGrid.appendChild(card);
+          } else {
+            grid.appendChild(card);
+          }
+        }
+      });
+
+      if (restSection) {
+        restSection.style.display = restApps.length > 0 ? '' : 'none';
+        const restTitle = document.getElementById('weekendRestTitle');
+        if (restTitle) restTitle.textContent = `🌙 주말엔 쉬어요 (${restApps.length}개)`;
+      }
+
+      grid.appendChild(emptyMsg);
+
+      if (visibleCount === 0) {
+        emptyMsg.style.display = '';
+        emptyMsg.textContent = currentFilter === 'todo'
+          ? '오늘 출석체크를 전부 끝냈어요! 🎉'
+          : '아직 완료한 항목이 없어요.';
+      } else {
+        emptyMsg.style.display = 'none';
+      }
+
+      // Show sync banner if user added or changed a URL that isn't statically baked in yet
+      let needsSync = false;
+      DEFAULT_APPS.forEach(def => {
+        const ov = localStorage.getItem(`override_app:${def.id}`);
+        if (ov) {
+          try {
+            const parsed = JSON.parse(ov);
+            if (parsed.url && parsed.url !== def.url) needsSync = true;
+          } catch (_) {}
+        }
+      });
+      getCustomApps().forEach(a => {
+        if (!defMap.has(a.id) && a.url) needsSync = true;
+      });
+      const syncBanner = document.getElementById('syncBanner');
+      if (syncBanner) syncBanner.classList.toggle('show', needsSync);
+
+      renderSeqBar(apps);
+      renderCalendar(apps);
+    }
+
+    function getSeqPassed() {
+      try {
+        const raw = localStorage.getItem(`seq_passed:${todayStr}`);
+        const parsed = raw ? JSON.parse(raw) : [];
+        return Array.isArray(parsed) ? parsed : [];
+      } catch (_) {
+        return [];
+      }
+    }
+
+    function saveSeqPassed(arr) {
+      localStorage.setItem(`seq_passed:${todayStr}`, JSON.stringify(arr));
+    }
+
+    function markSeqPassed(appId) {
+      const passed = getSeqPassed();
+      if (!passed.includes(appId)) {
+        passed.push(appId);
+        saveSeqPassed(passed);
+      }
+    }
+
+    let currentSeqAppId = null;
+
+    function renderSeqBar(apps) {
+      const bar = document.getElementById('seqBar');
+      const square = document.getElementById('seqSquare');
+      const meta = document.getElementById('seqMeta');
+      const title = document.getElementById('seqTitle');
+      const cta = document.getElementById('seqCta');
+      const skipBtn = document.getElementById('seqSkipBtn');
+      const resetBtn = document.getElementById('seqResetBtn');
+      const links = document.querySelectorAll('#seqBtnHost .seq-open-btn');
+      if (!bar || !square || !meta || !title || !cta) return;
+
+      const queue = apps.filter(app => {
+        if (!app.url) return false;
+        if (isWeekend && app.weekdayOnly) return false;
+        if (isDone(todayStr, app.id)) return false;
+        if (isBeforeOpenTime(app.openTime)) return false;
+        if (currentCatFilter !== 'all' && app.cat !== currentCatFilter) return false;
+        return !!(app.url && app.url.trim());
+      });
+
+      links.forEach(a => a.classList.remove('active'));
+
+      if (queue.length === 0) {
+        currentSeqAppId = null;
+        square.classList.add('is-empty');
+        meta.textContent = currentCatFilter === 'all' ? '완료' : currentCatFilter;
+        title.textContent = '다 했어요';
+        cta.textContent = '✓';
+        skipBtn.style.display = 'none';
+        resetBtn.style.display = 'none';
+        return;
+      }
+
+      const passedSet = new Set(getSeqPassed());
+      const remaining = queue.filter(a => !passedSet.has(a.id));
+
+      if (remaining.length === 0) {
+        currentSeqAppId = null;
+        square.classList.add('is-empty');
+        meta.textContent = `${queue.length}/${queue.length}`;
+        title.textContent = '한 바퀴 끝';
+        cta.textContent = '↺ 다시';
+        skipBtn.style.display = 'none';
+        resetBtn.style.display = 'none';
+        return;
+      }
+
+      const nextApp = remaining[0];
+      currentSeqAppId = nextApp.id;
+      const doneIdx = queue.length - remaining.length + 1;
+      square.classList.remove('is-empty');
+      meta.textContent = `${doneIdx}/${queue.length}`;
+      title.textContent = nextApp.name;
+      cta.textContent = '열기 ↗';
+
+      let activeLink = document.querySelector(`#seqBtnHost .seq-open-btn[data-seq-id="${nextApp.id}"]`);
+      if (!activeLink) {
+        activeLink = document.getElementById('seqDynamicBtn');
+        if (!activeLink) {
+          activeLink = document.createElement('a');
+          activeLink.id = 'seqDynamicBtn';
+          activeLink.className = 'seq-open-btn';
+          activeLink.target = '_blank';
+          activeLink.rel = 'noopener noreferrer';
+          activeLink.addEventListener('click', function(e) {
+            if (Date.now() < suppressSeqClickUntil) {
+              e.preventDefault();
+              return;
+            }
+            const id = activeLink.dataset.seqId;
+            if (!id) return;
+            localStorage.setItem(`stamp:${todayStr}:${id}`, '1');
+            setTimeout(() => { render(); }, 60);
+          });
+          document.getElementById('seqBtnHost').appendChild(activeLink);
+        }
+        activeLink.dataset.seqId = nextApp.id;
+      }
+      if (activeLink) {
+        activeLink.classList.add('active');
+        activeLink.href = nextApp.url;
+      }
+      skipBtn.style.display = '';
+      resetBtn.style.display = passedSet.size > 0 ? '' : 'none';
+    }
+
+    let suppressSeqClickUntil = 0;
+
+    function applySeqFabPos(left, top) {
+      const bar = document.getElementById('seqBar');
+      if (!bar) return;
+      const rect = bar.getBoundingClientRect();
+      const w = rect.width || 96;
+      const h = rect.height || 126;
+      const maxX = Math.max(8, window.innerWidth - w - 8);
+      const maxY = Math.max(8, window.innerHeight - h - 8);
+      const clampedX = Math.min(Math.max(8, left), maxX);
+      const clampedY = Math.min(Math.max(8, top), maxY);
+      bar.style.left = clampedX + 'px';
+      bar.style.top = clampedY + 'px';
+      bar.style.right = 'auto';
+      bar.style.bottom = 'auto';
+      return { left: clampedX, top: clampedY };
+    }
+
+    (function initSeqFabDrag() {
+      const bar = document.getElementById('seqBar');
+      const square = document.getElementById('seqSquare');
+      if (!bar || !square) return;
+
+      try {
+        const saved = localStorage.getItem('seq_fab_pos');
+        if (saved) {
+          const p = JSON.parse(saved);
+          if (typeof p.left === 'number' && typeof p.top === 'number') {
+            applySeqFabPos(p.left, p.top);
+          }
+        }
+      } catch (_) {}
+
+      let timer = null;
+      let dragging = false;
+      let startClientX = 0;
+      let startClientY = 0;
+      let startBarLeft = 0;
+      let startBarTop = 0;
+      let lastPos = null;
+
+      const cancelTimer = () => {
+        if (timer) {
+          clearTimeout(timer);
+          timer = null;
+        }
+      };
+
+      square.addEventListener('pointerdown', (e) => {
+        if (e.button && e.button !== 0) return;
+        startClientX = e.clientX;
+        startClientY = e.clientY;
+        const rect = bar.getBoundingClientRect();
+        startBarLeft = rect.left;
+        startBarTop = rect.top;
+        lastPos = null;
+        cancelTimer();
+        timer = setTimeout(() => {
+          dragging = true;
+          suppressSeqClickUntil = Date.now() + 2000;
+          bar.classList.add('dragging');
+          try { square.setPointerCapture(e.pointerId); } catch (_) {}
+          if (navigator.vibrate) navigator.vibrate(15);
+          showToast('원하는 위치로 옮겨 놓으세요');
+        }, 260);
+      });
+
+      window.addEventListener('pointermove', (e) => {
+        if (!timer && !dragging) return;
+        const dx = e.clientX - startClientX;
+        const dy = e.clientY - startClientY;
+        if (!dragging) {
+          if (Math.hypot(dx, dy) > 10) cancelTimer();
+          return;
+        }
+        e.preventDefault();
+        suppressSeqClickUntil = Date.now() + 2000;
+        lastPos = applySeqFabPos(startBarLeft + dx, startBarTop + dy);
+      }, { passive: false });
+
+      const finishDrag = (e) => {
+        cancelTimer();
+        if (!dragging) return;
+        dragging = false;
+        bar.classList.remove('dragging');
+        suppressSeqClickUntil = Date.now() + 450;
+        try { square.releasePointerCapture(e.pointerId); } catch (_) {}
+        if (lastPos) {
+          localStorage.setItem('seq_fab_pos', JSON.stringify(lastPos));
+          showToast('위치 저장됨');
+        }
+      };
+
+      window.addEventListener('pointerup', finishDrag);
+      window.addEventListener('pointercancel', finishDrag);
+
+      square.addEventListener('click', (e) => {
+        if (Date.now() < suppressSeqClickUntil) {
+          e.preventDefault();
+          e.stopPropagation();
+        }
+      }, true);
+    })();
+
+    document.getElementById('seqSquare')?.addEventListener('click', () => {
+      if (Date.now() < suppressSeqClickUntil) return;
+      if (!currentSeqAppId && getSeqPassed().length > 0) {
+        localStorage.removeItem(`seq_passed:${todayStr}`);
+        renderSeqBar(getOrderedApps());
+      }
+    });
+
+    document.querySelectorAll('#seqBtnHost .seq-open-btn').forEach(link => {
+      link.addEventListener('click', (e) => {
+        if (Date.now() < suppressSeqClickUntil) {
+          e.preventDefault();
+          return;
+        }
+        const id = link.getAttribute('data-seq-id');
+        if (!id) return;
+        localStorage.setItem(`stamp:${todayStr}:${id}`, '1');
+        markSeqPassed(id);
+        setTimeout(() => {
+          render();
+        }, 80);
+      });
+    });
+
+    document.getElementById('seqSkipBtn')?.addEventListener('click', () => {
+      if (!currentSeqAppId) return;
+      markSeqPassed(currentSeqAppId);
+      renderSeqBar(getOrderedApps());
+    });
+
+    document.getElementById('seqResetBtn')?.addEventListener('click', () => {
+      localStorage.removeItem(`seq_passed:${todayStr}`);
+      renderSeqBar(getOrderedApps());
+    });
+
+    function bindCardEvents(card, appId) {
+      let pressTimer = null;
+      let readyToDrag = false;
+      let didDrag = false;
+      let startX = 0;
+      let startY = 0;
+      let lastTargetId = null;
+      let suppressClickUntil = 0;
+
+      const clearDragUI = () => {
+        card.classList.remove('drag-ready');
+        document.body.classList.remove('dragging-card');
+        document.querySelectorAll('#grid .card.drag-over').forEach(el => el.classList.remove('drag-over'));
+      };
+
+      const findTargetCard = (x, y) => {
+        const prevPE = card.style.pointerEvents;
+        card.style.pointerEvents = 'none';
+        const el = document.elementFromPoint(x, y);
+        card.style.pointerEvents = prevPE;
+        return el ? el.closest('#grid .card[data-id]') : null;
+      };
+
+      const startHold = (x, y) => {
+        readyToDrag = false;
+        didDrag = false;
+        lastTargetId = null;
+        startX = x;
+        startY = y;
+        const delay = reorderMode ? 120 : 380;
+        pressTimer = setTimeout(() => {
+          readyToDrag = true;
+          card.classList.add('drag-ready');
+          document.body.classList.add('dragging-card');
+          if (navigator.vibrate) {
+            try { navigator.vibrate(18); } catch (_) {}
+          }
+        }, delay);
+      };
+
+      const moveHold = (x, y, preventFn) => {
+        const dist = Math.hypot(x - startX, y - startY);
+        if (!readyToDrag) {
+          if (dist > 10 && pressTimer) {
+            clearTimeout(pressTimer);
+            pressTimer = null;
+          }
+          return;
+        }
+        if (preventFn) preventFn();
+        if (dist > 8) didDrag = true;
+        document.querySelectorAll('#grid .card.drag-over').forEach(el => el.classList.remove('drag-over'));
+        const target = findTargetCard(x, y);
+        if (target && target.dataset.id && target.dataset.id !== appId) {
+          target.classList.add('drag-over');
+          lastTargetId = target.dataset.id;
+        } else {
+          lastTargetId = null;
+        }
+      };
+
+      const endHold = () => {
+        if (pressTimer) {
+          clearTimeout(pressTimer);
+          pressTimer = null;
+        }
+        if (!readyToDrag) return;
+        const wasDrag = didDrag;
+        const targetId = lastTargetId;
+        readyToDrag = false;
+        didDrag = false;
+        lastTargetId = null;
+        suppressClickUntil = Date.now() + 350;
+        clearDragUI();
+        if (wasDrag) {
+          if (targetId && targetId !== appId) {
+            moveAppTo(appId, targetId);
+          }
+        } else {
+          const current = getAllApps().find(a => a.id === appId);
+          if (current) openEditModal(current);
+        }
+      };
+
+      card.addEventListener('touchstart', (e) => {
+        if (e.target.closest('a') || e.target.closest('button')) return;
+        const t = e.touches[0];
+        if (t) startHold(t.clientX, t.clientY);
+      }, { passive: true });
+
+      card.addEventListener('touchmove', (e) => {
+        const t = e.touches[0];
+        if (t) moveHold(t.clientX, t.clientY, () => e.preventDefault());
+      }, { passive: false });
+
+      card.addEventListener('touchend', endHold);
+      card.addEventListener('touchcancel', () => {
+        if (pressTimer) { clearTimeout(pressTimer); pressTimer = null; }
+        readyToDrag = false;
+        didDrag = false;
+        lastTargetId = null;
+        clearDragUI();
+      });
+
+      card.addEventListener('mousedown', (e) => {
+        if (e.button !== 0 || e.target.closest('a') || e.target.closest('button')) return;
+        startHold(e.clientX, e.clientY);
+        const onMove = (ev) => moveHold(ev.clientX, ev.clientY);
+        const onUp = () => {
+          window.removeEventListener('mousemove', onMove);
+          window.removeEventListener('mouseup', onUp);
+          endHold();
+        };
+        window.addEventListener('mousemove', onMove);
+        window.addEventListener('mouseup', onUp);
+      });
+
+      card.addEventListener('contextmenu', (e) => {
+        if (e.target.closest('a') || e.target.closest('button')) return;
+        e.preventDefault();
+      });
+
+      card.addEventListener('click', (e) => {
+        if (e.target.closest('a') || e.target.closest('button')) return;
+        if (Date.now() < suppressClickUntil) return;
+        if (reorderMode) {
+          const current = getAllApps().find(a => a.id === appId);
+          if (current) openEditModal(current);
+          return;
+        }
+        toggleStamp(appId);
+      });
+    }
+
+    document.querySelectorAll('#grid .card[data-id]').forEach(card => {
+      bindCardEvents(card, card.dataset.id);
+    });
+
+    function renderCalendar(apps) {
+      const y = now.getFullYear();
+      const m = now.getMonth() + 1;
+      const daysInMonth = new Date(y, m, 0).getDate();
+      const ym = `${y}-${String(m).padStart(2, '0')}`;
+      document.getElementById('monthTitle').textContent = `${m}월 출석 현황`;
+
+      const cal = document.getElementById('calDots');
+      cal.innerHTML = '';
+      let monthTotal = 0;
+
+      for (let d = 1; d <= daysInMonth; d++) {
+        const ds = `${ym}-${String(d).padStart(2, '0')}`;
+        let dayCnt = 0;
+        apps.forEach(a => {
+          if (isDone(ds, a.id)) dayCnt++;
+        });
+        monthTotal += dayCnt;
+
+        const cell = document.createElement('div');
+        let lv = '';
+        if (dayCnt >= apps.length && apps.length > 0) lv = ' lv3';
+        else if (dayCnt >= Math.ceil(apps.length / 2)) lv = ' lv2';
+        else if (dayCnt > 0) lv = ' lv1';
+
+        cell.className = `cal-day${lv}${ds === todayStr ? ' today' : ''}`;
+        cell.textContent = d;
+        cal.appendChild(cell);
+      }
+
+      document.getElementById('monthTotal').textContent = `누적 ${monthTotal}회`;
+    }
+
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        currentFilter = btn.dataset.filter;
+        render();
+      });
+    });
+
+    const orderToggle = document.getElementById('orderToggle');
+    orderToggle.addEventListener('click', () => {
+      reorderMode = !reorderMode;
+      render();
+    });
+
+    const addToggle = document.getElementById('addToggle');
+    const addBox = document.getElementById('addBox');
+    addToggle.addEventListener('click', () => {
+      addBox.classList.toggle('open');
+      if (addBox.classList.contains('open')) {
+        document.getElementById('newName').focus();
+      }
+    });
+
+    addBox.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const name = document.getElementById('newName').value.trim();
+      const cat = document.getElementById('newCat').value;
+      const url = document.getElementById('newUrl').value.trim();
+      const weekdayOnly = document.getElementById('newSched').value === 'weekday';
+      if (!name) return;
+      const id = 'c_' + Date.now();
+      localStorage.setItem(`custom_app:${id}`, JSON.stringify({ id, name, cat, url, weekdayOnly }));
+      document.getElementById('newName').value = '';
+      document.getElementById('newUrl').value = '';
+      document.getElementById('newSched').value = 'daily';
+      addBox.classList.remove('open');
+      render();
+    });
+
+    const weekendRestSection = document.getElementById('weekendRestSection');
+    const weekendRestToggle = document.getElementById('weekendRestToggle');
+    if (weekendRestToggle && weekendRestSection) {
+      weekendRestToggle.addEventListener('click', () => {
+        const opened = weekendRestSection.classList.toggle('open');
+        const arrow = document.getElementById('weekendRestArrow');
+        if (arrow) arrow.textContent = opened ? '접기 ▴' : '펼치기 ▾';
+      });
+    }
+
+    let editingApp = null;
+    let editingWeekdayOnly = false;
+    const editModal = document.getElementById('editModal');
+    const editForm = document.getElementById('editForm');
+    const editName = document.getElementById('editName');
+    const editCat = document.getElementById('editCat');
+    const editUrl = document.getElementById('editUrl');
+    const editOpenTime = document.getElementById('editOpenTime');
+    const editSchedToggle = document.getElementById('editSchedToggle');
+
+    document.getElementById('openTime10Btn').addEventListener('click', () => {
+      editOpenTime.value = '10:00';
+    });
+    document.getElementById('openTimeClearBtn').addEventListener('click', () => {
+      editOpenTime.value = '';
+    });
+
+    function syncEditSchedUI() {
+      editSchedToggle.querySelectorAll('.sched-opt').forEach(btn => {
+        const isW = btn.dataset.sched === 'weekday';
+        btn.classList.toggle('on', isW === editingWeekdayOnly);
+      });
+    }
+
+    editSchedToggle.querySelectorAll('.sched-opt').forEach(btn => {
+      btn.addEventListener('click', () => {
+        editingWeekdayOnly = btn.dataset.sched === 'weekday';
+        syncEditSchedUI();
+      });
+    });
+
+    function openEditModal(app) {
+      editingApp = app;
+      editingWeekdayOnly = !!app.weekdayOnly;
+      syncCategorySelects(app.cat);
+      editName.value = app.name;
+      editCat.value = app.cat;
+      editUrl.value = app.url || '';
+      editOpenTime.value = app.openTime || '';
+      syncEditSchedUI();
+      editModal.classList.add('open');
+    }
+
+    function closeEditModal() {
+      editingApp = null;
+      editModal.classList.remove('open');
+    }
+
+    document.getElementById('editCancel').addEventListener('click', closeEditModal);
+    editModal.addEventListener('click', (e) => {
+      if (e.target === editModal) closeEditModal();
+    });
+
+    document.getElementById('editDelete').addEventListener('click', () => {
+      if (!editingApp) return;
+      const isDefault = DEFAULT_APPS.some(d => d.id === editingApp.id);
+      if (!isDefault) {
+        localStorage.removeItem(`custom_app:${editingApp.id}`);
+      } else {
+        localStorage.setItem(`hidden_app:${editingApp.id}`, '1');
+        localStorage.removeItem(`custom_app:${editingApp.id}`);
+      }
+      localStorage.removeItem(`override_app:${editingApp.id}`);
+      closeEditModal();
+      render();
+    });
+
+    editForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      if (!editingApp) return;
+      const name = editName.value.trim();
+      const cat = editCat.value;
+      const url = editUrl.value.trim();
+      const openTime = editOpenTime.value.trim();
+      if (!name) return;
+      if (!getAppsOrder().length) {
+        saveAppsOrder(getOrderedApps().map(a => a.id));
+      }
+      const isDefault = DEFAULT_APPS.some(d => d.id === editingApp.id);
+      if (!isDefault) {
+        localStorage.setItem(`custom_app:${editingApp.id}`, JSON.stringify({ id: editingApp.id, name, cat, url, weekdayOnly: editingWeekdayOnly, openTime }));
+      } else {
+        localStorage.removeItem(`custom_app:${editingApp.id}`);
+        localStorage.setItem(`override_app:${editingApp.id}`, JSON.stringify({ name, cat, url, weekdayOnly: editingWeekdayOnly, openTime }));
+      }
+      closeEditModal();
+      render();
+    });
+
+    // Category Management Modal
+    const catModal = document.getElementById('catModal');
+    const catListEl = document.getElementById('catList');
+    const newCatPalette = document.getElementById('newCatPalette');
+    const newCatNameInput = document.getElementById('newCatName');
+    let pickedPaletteColor = PALETTE[0];
+
+    function renderPalette() {
+      newCatPalette.innerHTML = '';
+      PALETTE.forEach(color => {
+        const dot = document.createElement('button');
+        dot.type = 'button';
+        dot.className = `pal-dot${pickedPaletteColor === color ? ' on' : ''}`;
+        dot.style.background = color;
+        dot.addEventListener('click', () => {
+          pickedPaletteColor = color;
+          renderPalette();
+        });
+        newCatPalette.appendChild(dot);
+      });
+    }
+
+    function renderCatModalList() {
+      const cats = getCategories();
+      catListEl.innerHTML = '';
+      cats.forEach((c, idx) => {
+        const row = document.createElement('div');
+        row.className = 'cat-row';
+
+        const colorBtn = document.createElement('button');
+        colorBtn.type = 'button';
+        colorBtn.className = 'cat-color-btn';
+        colorBtn.style.background = c.color;
+        colorBtn.title = '눌러서 색상 변경';
+        colorBtn.addEventListener('click', () => {
+          const curIdx = PALETTE.indexOf(c.color);
+          const nextColor = PALETTE[(curIdx + 1) % PALETTE.length];
+          const updated = getCategories();
+          updated[idx].color = nextColor;
+          saveCategories(updated);
+          renderCatModalList();
+          render();
+        });
+
+        const nameInput = document.createElement('input');
+        nameInput.type = 'text';
+        nameInput.value = c.name;
+        nameInput.maxLength = 12;
+        nameInput.addEventListener('change', () => {
+          const newName = nameInput.value.trim();
+          if (!newName || newName === c.name) {
+            nameInput.value = c.name;
+            return;
+          }
+          const updated = getCategories();
+          if (updated.some((x, i) => i !== idx && x.name === newName)) {
+            nameInput.value = c.name;
+            return;
+          }
+          const oldName = updated[idx].name;
+          updated[idx].name = newName;
+          saveCategories(updated);
+          migrateCategoryName(oldName, newName);
+          renderCatModalList();
+          render();
+        });
+
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.className = 'cat-del-btn';
+        delBtn.textContent = '×';
+        delBtn.disabled = cats.length <= 1;
+        delBtn.addEventListener('click', () => {
+          const updated = getCategories();
+          if (updated.length <= 1) return;
+          const removed = updated.splice(idx, 1)[0];
+          const fallback = updated.find(x => x.name === '기타')?.name || updated[0].name;
+          saveCategories(updated);
+          migrateCategoryName(removed.name, fallback);
+          if (currentCatFilter === removed.name) currentCatFilter = 'all';
+          renderCatModalList();
+          render();
+        });
+
+        const upBtn = document.createElement('button');
+        upBtn.type = 'button';
+        upBtn.className = 'cat-ord-btn';
+        upBtn.textContent = '↑';
+        upBtn.disabled = idx === 0;
+        upBtn.addEventListener('click', () => {
+          if (idx === 0) return;
+          const updated = getCategories();
+          [updated[idx - 1], updated[idx]] = [updated[idx], updated[idx - 1]];
+          saveCategories(updated);
+          renderCatModalList();
+          render();
+        });
+
+        const downBtn = document.createElement('button');
+        downBtn.type = 'button';
+        downBtn.className = 'cat-ord-btn';
+        downBtn.textContent = '↓';
+        downBtn.disabled = idx === cats.length - 1;
+        downBtn.addEventListener('click', () => {
+          const updated = getCategories();
+          if (idx >= updated.length - 1) return;
+          [updated[idx], updated[idx + 1]] = [updated[idx + 1], updated[idx]];
+          saveCategories(updated);
+          renderCatModalList();
+          render();
+        });
+
+        row.appendChild(colorBtn);
+        row.appendChild(nameInput);
+        row.appendChild(upBtn);
+        row.appendChild(downBtn);
+        row.appendChild(delBtn);
+        catListEl.appendChild(row);
+      });
+    }
+
+    function openCatModal() {
+      renderPalette();
+      renderCatModalList();
+      catModal.classList.add('open');
+    }
+
+    function closeCatModal() {
+      catModal.classList.remove('open');
+    }
+
+    document.getElementById('catClose').addEventListener('click', closeCatModal);
+    catModal.addEventListener('click', (e) => {
+      if (e.target === catModal) closeCatModal();
+    });
+
+    document.getElementById('addCatBtn').addEventListener('click', () => {
+      const name = newCatNameInput.value.trim();
+      if (!name) return;
+      const cats = getCategories();
+      if (cats.some(c => c.name === name)) return;
+      cats.push({ name, color: pickedPaletteColor });
+      saveCategories(cats);
+      newCatNameInput.value = '';
+      renderCatModalList();
+      render();
+    });
+
+    const STATIC_STEP_URLS = {
+      's_1797559446267': 'https://mnbank2.kbstar.com/mquics?asfilecode=1040094&page=D019873',
+      's_monimo_walk': 'https://deeplink.monimo.com/api/v1/click/z6oVFztxXEOQJrGkMGjEcQ?deeplink_custom_path=monimoapp%3A%2F%2Fadbrix%3FGNB%3D3000'
+    };
+
+    function getStepsItems() {
+      try {
+        const raw = localStorage.getItem('steps_items');
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) return parsed;
+        }
+      } catch (e) {}
+      return [];
+    }
+
+    function saveStepsItems(items) {
+      localStorage.setItem('steps_items', JSON.stringify(items));
+    }
+
+    let editingStepId = null;
+
+    function renderStepsCard() {
+      const today = getTodayStr();
+      const todayKey = 'steps_done:' + today;
+      const items = getStepsItems();
+      const subList = document.getElementById('stepsSubList');
+      const body = document.getElementById('stepsToggleBtn');
+      const ratioEl = document.getElementById('stepsRatio');
+
+      if (subList) {
+        subList.innerHTML = '';
+        if (items.length > 0) {
+          subList.style.display = 'flex';
+          if (body) body.style.display = 'none';
+          let doneCount = 0;
+          items.forEach(item => {
+            const itemKey = 'steps_item:' + item.id + ':' + today;
+            const checked = localStorage.getItem(itemKey) === '1';
+            if (checked) doneCount++;
+
+            if (editingStepId === item.id) {
+              const box = document.createElement('div');
+              box.className = 'steps-edit-box';
+              const nIn = document.createElement('input');
+              nIn.type = 'text';
+              nIn.value = item.name || '';
+              nIn.placeholder = '앱 이름';
+              nIn.maxLength = 24;
+              const saveB = document.createElement('button');
+              saveB.type = 'button';
+              saveB.className = 'steps-edit-save';
+              saveB.textContent = '저장';
+              const cancelB = document.createElement('button');
+              cancelB.type = 'button';
+              cancelB.className = 'steps-edit-cancel';
+              cancelB.textContent = '취소';
+              const uIn = document.createElement('input');
+              uIn.type = 'text';
+              uIn.className = 'steps-edit-url';
+              uIn.value = item.url || '';
+              uIn.placeholder = '바로가기 링크 (https://...)';
+
+              saveB.addEventListener('click', () => {
+                const newName = nIn.value.trim();
+                if (!newName) return;
+                const newUrl = uIn.value.trim();
+                const updated = getStepsItems().map(x => x.id === item.id ? { ...x, name: newName, url: newUrl } : x);
+                saveStepsItems(updated);
+                editingStepId = null;
+                renderStepsCard();
+              });
+              cancelB.addEventListener('click', () => {
+                editingStepId = null;
+                renderStepsCard();
+              });
+              box.appendChild(nIn);
+              box.appendChild(saveB);
+              box.appendChild(cancelB);
+              box.appendChild(uIn);
+              subList.appendChild(box);
+              return;
+            }
+
+            const row = document.createElement('div');
+            row.className = 'steps-sub-item' + (checked ? ' done' : '');
+
+            const left = document.createElement('div');
+            left.className = 'steps-sub-left';
+            const dot = document.createElement('span');
+            dot.className = 'steps-sub-dot';
+            dot.textContent = '✓';
+            const name = document.createElement('span');
+            name.className = 'steps-sub-name';
+            name.textContent = item.name;
+            left.appendChild(dot);
+            left.appendChild(name);
+
+            const actions = document.createElement('div');
+            actions.className = 'steps-sub-actions';
+            if (item.url) {
+              const openA = document.createElement('a');
+              openA.className = 'open-link';
+              openA.href = item.url;
+              openA.textContent = '열기 ↗';
+              openA.addEventListener('click', (e) => e.stopPropagation());
+              actions.appendChild(openA);
+            }
+            const editBtn = document.createElement('button');
+            editBtn.type = 'button';
+            editBtn.className = 'steps-sub-edit';
+            editBtn.textContent = '✏️';
+            editBtn.title = '수정';
+            editBtn.addEventListener('click', (e) => {
+              e.stopPropagation();
+              editingStepId = item.id;
+              renderStepsCard();
+            });
+            actions.appendChild(editBtn);
+
+            const delBtn = document.createElement('button');
+            delBtn.type = 'button';
+            delBtn.className = 'steps-sub-del';
+            delBtn.textContent = '✕';
+            delBtn.title = '삭제';
+            delBtn.addEventListener('click', (e) => {
+              e.stopPropagation();
+              const next = getStepsItems().filter(x => x.id !== item.id);
+              saveStepsItems(next);
+              localStorage.removeItem(itemKey);
+              renderStepsCard();
+            });
+            actions.appendChild(delBtn);
+
+            row.appendChild(left);
+            row.appendChild(actions);
+            row.addEventListener('click', () => {
+              if (localStorage.getItem(itemKey) === '1') {
+                localStorage.removeItem(itemKey);
+              } else {
+                localStorage.setItem(itemKey, '1');
+              }
+              renderStepsCard();
+            });
+            subList.appendChild(row);
+          });
+
+          if (ratioEl) ratioEl.textContent = doneCount + '/' + items.length;
+          if (doneCount === items.length) {
+            localStorage.setItem(todayKey, '1');
+          } else {
+            localStorage.removeItem(todayKey);
+          }
+        } else {
+          subList.style.display = 'none';
+          if (body) body.style.display = 'flex';
+          if (ratioEl) ratioEl.textContent = '';
+          const isDone = localStorage.getItem(todayKey) === '1';
+          const badge = document.getElementById('stepsBadge');
+          const sub = document.getElementById('stepsCheckSub');
+          if (body && badge && sub) {
+            body.classList.toggle('done', isDone);
+            badge.textContent = isDone ? '완료 ✓' : '미완료';
+            sub.textContent = isDone ? '오늘 걸음수 체크 끝났어요' : '아래에 리워드 앱을 추가할 수도 있어요';
+          }
+        }
+      }
+
+      const stepsSyncBanner = document.getElementById('stepsSyncBanner');
+      if (stepsSyncBanner) {
+        const needsStepSync = items.some(it => it.url && STATIC_STEP_URLS[it.id] !== it.url);
+        stepsSyncBanner.classList.toggle('show', needsStepSync);
+      }
+
+      const ym = today.slice(0, 7);
+      let mCnt = 0;
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k && k.startsWith('steps_done:' + ym) && localStorage.getItem(k) === '1') mCnt++;
+      }
+      const monthEl = document.getElementById('stepsMonthCnt');
+      if (monthEl) monthEl.textContent = '이달 ' + mCnt + '일';
+
+      const timeInput = document.getElementById('stepsAlarmTime');
+      const savedTime = localStorage.getItem('steps_alarm_time') || '21:30';
+      if (timeInput && timeInput.value !== savedTime) timeInput.value = savedTime;
+      const appliedTime = localStorage.getItem('steps_alarm_applied') || '21:30';
+      const syncLink = document.getElementById('stepsSyncLink');
+      if (syncLink) {
+        const changed = savedTime !== appliedTime;
+        syncLink.classList.toggle('pending', changed);
+        syncLink.textContent = changed ? '변경 반영하기 🔔' : '알림 시간 반영 ↗';
+      }
+    }
+
+    const stepsAddForm = document.getElementById('stepsAddForm');
+    if (stepsAddForm) {
+      stepsAddForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const inp = document.getElementById('stepsNewName');
+        const urlInp = document.getElementById('stepsNewUrl');
+        const name = inp ? inp.value.trim() : '';
+        const url = urlInp ? urlInp.value.trim() : '';
+        if (!name) return;
+        const items = getStepsItems();
+        items.push({ id: 's_' + Date.now(), name, url });
+        saveStepsItems(items);
+        if (inp) inp.value = '';
+        if (urlInp) urlInp.value = '';
+        renderStepsCard();
+      });
+    }
+
+    const stepsToggleBtn = document.getElementById('stepsToggleBtn');
+    if (stepsToggleBtn) {
+      stepsToggleBtn.addEventListener('click', () => {
+        const todayKey = 'steps_done:' + getTodayStr();
+        if (localStorage.getItem(todayKey) === '1') {
+          localStorage.removeItem(todayKey);
+        } else {
+          localStorage.setItem(todayKey, '1');
+        }
+        renderStepsCard();
+      });
+    }
+
+    const stepsAlarmInput = document.getElementById('stepsAlarmTime');
+    if (stepsAlarmInput) {
+      stepsAlarmInput.addEventListener('change', () => {
+        const val = stepsAlarmInput.value || '21:30';
+        localStorage.setItem('steps_alarm_time', val);
+        renderStepsCard();
+        showToast('시간 바꿨어요 — 오른쪽 반영 버튼을 눌러 주세요');
+      });
+    }
+
+    renderStepsCard();
+    render();
+    setInterval(() => {
+      if (document.querySelector('.card.time-locked')) render();
+    }, 30000);
+  </script>
+
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', function () {
+        navigator.serviceWorker.register('./sw.js').catch(function (err) {
+          console.warn('Service worker registration failed:', err);
+        });
+      });
+    }
+  </script>
+</body>
+</html>
