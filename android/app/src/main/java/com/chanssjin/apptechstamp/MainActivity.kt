@@ -10,6 +10,8 @@ import android.graphics.Color
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.text.method.ScrollingMovementMethod
+import android.util.Log
 import android.view.View
 import android.view.WindowInsets
 import android.view.WindowInsetsController
@@ -18,6 +20,8 @@ import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.FrameLayout
+import android.widget.ScrollView
+import android.widget.TextView
 import android.widget.Toast
 import java.util.Locale
 
@@ -34,56 +38,94 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        setupWindow()
-
-        webView = WebView(this)
-        val root = FrameLayout(this)
-        root.setBackgroundColor(Color.parseColor(BG_COLOR))
-        root.addView(
-            webView,
-            FrameLayout.LayoutParams(
-                FrameLayout.LayoutParams.MATCH_PARENT,
-                FrameLayout.LayoutParams.MATCH_PARENT
+        try {
+            webView = WebView(this)
+            val root = FrameLayout(this)
+            root.setBackgroundColor(Color.parseColor(BG_COLOR))
+            root.addView(
+                webView,
+                FrameLayout.LayoutParams(
+                    FrameLayout.LayoutParams.MATCH_PARENT,
+                    FrameLayout.LayoutParams.MATCH_PARENT
+                )
             )
-        )
-        setContentView(root)
-        applySystemBarInsets(root)
+            // setContentView 이후에 창 설정을 적용해야 일부 삼성/OneUI 기기에서
+            // insetsController 접근으로 인한 시작 튕김을 피할 수 있다.
+            setContentView(root)
 
-        configureWebView()
-        requestNotificationPermissionIfNeeded()
+            try { setupWindow() } catch (_: Throwable) {}
+            try { applySystemBarInsets(root) } catch (_: Throwable) {}
 
-        currentDaySeoul = AlarmScheduler.todaySeoul()
-        AlarmScheduler.rescheduleFromPrefs(this)
+            configureWebView()
+            try { requestNotificationPermissionIfNeeded() } catch (_: Throwable) {}
 
-        val restored = savedInstanceState != null && webView.restoreState(savedInstanceState) != null
-        if (!restored) {
-            webView.loadUrl(START_URL)
+            currentDaySeoul = AlarmScheduler.todaySeoul()
+            try { AlarmScheduler.rescheduleFromPrefs(this) } catch (_: Throwable) {}
+
+            val restored = savedInstanceState != null && webView.restoreState(savedInstanceState) != null
+            if (!restored) {
+                webView.loadUrl(START_URL)
+            }
+        } catch (t: Throwable) {
+            // 어떤 이유로든 시작에 실패하면 조용히 죽지 않고 오류 내용을 화면에 보여 준다.
+            showStartupError(t)
+        }
+    }
+
+    private fun showStartupError(t: Throwable) {
+        try {
+            val details = Log.getStackTraceString(t).ifEmpty { t.toString() }
+            val errorView = TextView(this).apply {
+                text = "앱을 시작하는 중 문제가 생겼어요.\n\n$details"
+                textSize = 12f
+                setTextColor(Color.parseColor("#222222"))
+                setBackgroundColor(Color.WHITE)
+                setPadding(32, 48, 32, 48)
+                setTextIsSelectable(true)
+                movementMethod = ScrollingMovementMethod()
+            }
+            val scroll = ScrollView(this).apply {
+                setBackgroundColor(Color.WHITE)
+                addView(errorView)
+            }
+            setContentView(scroll)
+        } catch (_: Throwable) {
+            // 최후의 표시마저 실패하면 더 할 수 있는 일이 없다.
         }
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         if (::webView.isInitialized) {
-            webView.saveState(outState)
+            try {
+                webView.saveState(outState)
+            } catch (_: Throwable) {
+            }
         }
     }
 
     override fun onResume() {
         super.onResume()
-        if (::webView.isInitialized) {
-            webView.onResume()
-        }
-        // 앱을 다시 열었을 때 날짜가 바뀌었으면 새 날짜 기준으로 보드를 다시 불러온다.
-        val today = AlarmScheduler.todaySeoul()
-        if (::webView.isInitialized && today != currentDaySeoul) {
-            currentDaySeoul = today
-            webView.reload()
+        try {
+            if (::webView.isInitialized) {
+                webView.onResume()
+            }
+            // 앱을 다시 열었을 때 날짜가 바뀌었으면 새 날짜 기준으로 보드를 다시 불러온다.
+            val today = AlarmScheduler.todaySeoul()
+            if (::webView.isInitialized && today != currentDaySeoul) {
+                currentDaySeoul = today
+                webView.reload()
+            }
+        } catch (_: Throwable) {
         }
     }
 
     override fun onPause() {
-        if (::webView.isInitialized) {
-            webView.onPause()
+        try {
+            if (::webView.isInitialized) {
+                webView.onPause()
+            }
+        } catch (_: Throwable) {
         }
         super.onPause()
     }
@@ -153,9 +195,13 @@ class MainActivity : Activity() {
             useWideViewPort = true
             mediaPlaybackRequiresUserGesture = false
             // WebView 전용 표시("; wv", "Version/4.0")를 빼서 일반 Chrome 모바일 UA처럼 보이게 한다.
-            userAgentString = userAgentString
-                .replace("; wv", "")
-                .replace(" Version/4.0", "")
+            // 일부 기기에서 userAgentString이 null을 반환할 수 있으므로 null을 허용한다.
+            val ua: String? = userAgentString
+            if (ua != null) {
+                userAgentString = ua
+                    .replace("; wv", "")
+                    .replace(" Version/4.0", "")
+            }
         }
 
         webView.addJavascriptInterface(AndroidBridge(this), "AndroidBridge")
