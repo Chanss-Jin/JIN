@@ -1,6 +1,5 @@
 package com.chanssjin.apptechstamp
 
-import android.app.Activity
 import android.content.Context
 import android.webkit.JavascriptInterface
 
@@ -9,7 +8,7 @@ import android.webkit.JavascriptInterface
  * 오늘 걸음수 리워드 완료 여부(steps_done:YYYY-MM-DD)와 밤 알림 시간을 네이티브에 동기화하고,
  * 웹에서 사용자 제스처 없이도 외부 앱/링크를 바로 열 수 있게 한다.
  */
-class AndroidBridge(private val activity: Activity) {
+class AndroidBridge(private val activity: MainActivity) {
 
     private val appContext: Context = activity.applicationContext
 
