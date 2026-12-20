@@ -34,6 +34,8 @@ class MainActivity : Activity() {
 
     private lateinit var webView: WebView
     private var currentDaySeoul: String = ""
+    // 외부 앱/링크를 실제로 띄운 뒤 onResume으로 돌아왔는지 구분해 릴레이 모드에 알린다.
+    private var launchedExternalApp = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -121,7 +123,18 @@ class MainActivity : Activity() {
                 currentDaySeoul = today
                 webView.reload()
             }
+            // 외부 앱/링크를 열고 돌아왔을 때만 웹 보드의 릴레이 모드 콜백을 실행한다.
+            if (launchedExternalApp) {
+                launchedExternalApp = false
+                if (::webView.isInitialized) {
+                    webView.evaluateJavascript(
+                        "window.__onAndroidRelayResume && window.__onAndroidRelayResume();",
+                        null
+                    )
+                }
+            }
         } catch (_: Throwable) {
+            launchedExternalApp = false
         }
     }
 
@@ -199,7 +212,7 @@ class MainActivity : Activity() {
             setSupportMultipleWindows(false)
             javaScriptCanOpenWindowsAutomatically = true
             mixedContentMode = WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE
-            cacheMode = WebSettings.LOAD_DEFAULT
+            cacheMode = WebSettings.LOAD_NO_CACHE
             loadWithOverviewMode = true
             useWideViewPort = true
             mediaPlaybackRequiresUserGesture = false
@@ -257,6 +270,7 @@ class MainActivity : Activity() {
         if (scheme == "http" || scheme == "https") {
             try {
                 startActivity(Intent(Intent.ACTION_VIEW, uri))
+                launchedExternalApp = true
             } catch (e: Exception) {
                 toast(getString(R.string.no_app_to_open))
             }
@@ -272,9 +286,11 @@ class MainActivity : Activity() {
         // 커스텀 스킴(monimoapp://, bslink://, seoulhealthcare://, tel:, sms:, mailto: 등)
         try {
             startActivity(Intent(Intent.ACTION_VIEW, uri).addCategory(Intent.CATEGORY_BROWSABLE))
+            launchedExternalApp = true
         } catch (e: ActivityNotFoundException) {
             try {
                 startActivity(Intent(Intent.ACTION_VIEW, uri))
+                launchedExternalApp = true
             } catch (e2: Exception) {
                 toast(getString(R.string.no_app_to_open))
             }
@@ -298,6 +314,7 @@ class MainActivity : Activity() {
 
         try {
             startActivity(intent)
+            launchedExternalApp = true
             return
         } catch (e: ActivityNotFoundException) {
             // 설치된 앱이 없으면 아래 fallback으로 이어간다.
@@ -310,6 +327,7 @@ class MainActivity : Activity() {
         if (!fallbackUrl.isNullOrBlank()) {
             try {
                 startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(fallbackUrl)))
+                launchedExternalApp = true
                 return
             } catch (e: Exception) {
                 // 다음 fallback 시도
@@ -321,6 +339,7 @@ class MainActivity : Activity() {
         if (!pkg.isNullOrBlank()) {
             try {
                 startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=$pkg")))
+                launchedExternalApp = true
                 return
             } catch (e: Exception) {
                 try {
@@ -330,6 +349,7 @@ class MainActivity : Activity() {
                             Uri.parse("https://play.google.com/store/apps/details?id=$pkg")
                         )
                     )
+                    launchedExternalApp = true
                     return
                 } catch (e2: Exception) {
                     // 아래 토스트로 안내

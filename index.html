@@ -1177,6 +1177,49 @@
       transform: translateX(-50%) translateY(0);
     }
 
+    .relay-banner {
+      position: fixed;
+      top: calc(12px + env(safe-area-inset-top));
+      left: 50%;
+      transform: translateX(-50%) translateY(-16px);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      max-width: calc(100vw - 24px);
+      padding: 10px 12px 10px 16px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.94);
+      color: #fff;
+      font-size: 13px;
+      font-weight: 700;
+      box-shadow: 0 10px 28px rgba(15, 23, 42, 0.35);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.18s, transform 0.18s;
+      z-index: 300;
+      white-space: nowrap;
+    }
+    .relay-banner.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+      pointer-events: auto;
+    }
+    .relay-banner-text {
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .relay-stop-btn {
+      flex: 0 0 auto;
+      border: none;
+      border-radius: 999px;
+      background: #ef4444;
+      color: #fff;
+      font-size: 12px;
+      font-weight: 800;
+      padding: 6px 12px;
+      cursor: pointer;
+    }
+
     .seq-bar {
       position: fixed;
       right: 16px;
@@ -1211,6 +1254,12 @@
       cursor: pointer;
       white-space: nowrap;
       box-shadow: 0 4px 12px rgba(15, 23, 42, 0.12);
+    }
+    .seq-relay-btn.on {
+      background: #f59e0b;
+      border-color: #f59e0b;
+      color: #fff;
+      box-shadow: 0 4px 14px rgba(245, 158, 11, 0.45);
     }
     .seq-square {
       position: relative;
@@ -1454,6 +1503,9 @@
     <div class="cat-bar" id="catBar"></div>
 
     <div class="seq-bar" id="seqBar">
+      <div class="seq-sub-row">
+        <button type="button" class="seq-sub-btn seq-relay-btn" id="relayToggleBtn" aria-pressed="false">⚡ 릴레이 OFF</button>
+      </div>
       <div class="seq-sub-row">
         <button type="button" class="seq-sub-btn" id="seqSkipBtn">건너뛰기</button>
         <button type="button" class="seq-sub-btn" id="seqResetBtn" style="display:none;">처음부터</button>
@@ -2158,6 +2210,11 @@
 
   <div class="toast-msg" id="toastMsg"></div>
 
+  <div class="relay-banner" id="relayBanner">
+    <span class="relay-banner-text" id="relayBannerText"></span>
+    <button type="button" class="relay-stop-btn" id="relayStopBtn">중지</button>
+  </div>
+
   <script>
     const PALETTE = ['#2563eb', '#16a34a', '#d97706', '#9333ea', '#e04f33', '#db2777', '#0891b2', '#64748b'];
     const DEFAULT_CATS = [
@@ -2467,6 +2524,157 @@
       return (cur.getHours() * 60 + cur.getMinutes()) < (hh * 60 + mm);
     }
 
+    // ── ⚡ 릴레이 모드 ────────────────────────────────────────────
+    // 앱 카드/'순서대로 열기'로 외부 앱을 열고 돌아오면(Android onResume → __onAndroidRelayResume),
+    // 방금 열었던 앱을 자동 도장 처리하고 다음 미완료 앱을 0.65초 뒤 자동으로 이어서 연다.
+    let relayLastAppId = localStorage.getItem('relay_last_app_id') || null;
+    let relayTimer = null;
+    let relayNextApp = null;
+
+    function isRelayOn() {
+      return localStorage.getItem('relay_mode') === '1';
+    }
+
+    function updateRelayToggleUI() {
+      const btn = document.getElementById('relayToggleBtn');
+      if (!btn) return;
+      const on = isRelayOn();
+      btn.textContent = on ? '⚡ 릴레이 ON' : '⚡ 릴레이 OFF';
+      btn.classList.toggle('on', on);
+      btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+      btn.title = on ? '릴레이 모드 끄기' : '릴레이 모드 켜기';
+    }
+
+    function setRelayMode(on) {
+      localStorage.setItem('relay_mode', on ? '1' : '0');
+      updateRelayToggleUI();
+    }
+
+    function setRelayLastApp(id) {
+      relayLastAppId = id || null;
+      if (id) localStorage.setItem('relay_last_app_id', id);
+      else localStorage.removeItem('relay_last_app_id');
+    }
+
+    function getRelayNextApp() {
+      return getOrderedApps().find(app => {
+        if (!app.url || !String(app.url).trim()) return false;
+        if (isWeekend && app.weekdayOnly) return false;
+        if (isDone(todayStr, app.id)) return false;
+        if (isBeforeOpenTime(app.openTime)) return false;
+        return true;
+      }) || null;
+    }
+
+    function hideRelayBanner() {
+      const el = document.getElementById('relayBanner');
+      if (el) el.classList.remove('show');
+    }
+
+    function cancelRelayPending() {
+      if (relayTimer) {
+        clearTimeout(relayTimer);
+        relayTimer = null;
+      }
+      relayNextApp = null;
+      hideRelayBanner();
+    }
+
+    function stopRelay(silent) {
+      cancelRelayPending();
+      setRelayLastApp(null);
+      setRelayMode(false);
+      if (!silent) showToast('⚡ 릴레이 모드를 껐어요');
+    }
+
+    function openUrlViaLink(url) {
+      try {
+        const a = document.createElement('a');
+        a.href = url;
+        a.style.display = 'none';
+        document.body.appendChild(a);
+        a.click();
+        setTimeout(() => { try { a.remove(); } catch (_) {} }, 100);
+      } catch (_) {
+        try { window.location.href = url; } catch (_) {}
+      }
+    }
+
+    function scheduleRelayOpen(nextApp) {
+      cancelRelayPending();
+      relayNextApp = nextApp;
+      const banner = document.getElementById('relayBanner');
+      const text = document.getElementById('relayBannerText');
+      if (text) text.textContent = `⚡ 0.6초 뒤 '${nextApp.name}' 열림`;
+      if (banner) banner.classList.add('show');
+      relayTimer = setTimeout(() => {
+        relayTimer = null;
+        if (!isRelayOn()) {
+          relayNextApp = null;
+          hideRelayBanner();
+          return;
+        }
+        const target = relayNextApp;
+        relayNextApp = null;
+        if (!target) return;
+        setRelayLastApp(target.id);
+        openUrlViaLink(target.url);
+        hideRelayBanner();
+      }, 650);
+    }
+
+    function handleRelayResume() {
+      if (!isRelayOn()) return;
+      const lastId = relayLastAppId || localStorage.getItem('relay_last_app_id') || '';
+      if (!lastId) return;
+
+      // 방금 열었던 앱을 오늘 도장 처리한다.
+      localStorage.setItem(`stamp:${todayStr}:${lastId}`, '1');
+      setRelayLastApp(null);
+
+      const nextApp = getRelayNextApp();
+      if (!nextApp) {
+        cancelRelayPending();
+        setRelayMode(false);
+        render();
+        showToast('🎉 오늘 출석체크를 모두 마쳤어요!');
+        return;
+      }
+      render();
+      scheduleRelayOpen(nextApp);
+    }
+
+    window.__onAndroidRelayResume = function() {
+      try { handleRelayResume(); } catch (_) {}
+    };
+
+    document.getElementById('relayToggleBtn')?.addEventListener('click', () => {
+      if (isRelayOn()) {
+        stopRelay(false);
+      } else {
+        setRelayMode(true);
+        showToast('⚡ 릴레이 모드 ON — 앱을 열고 돌아오면 다음 앱으로 넘어가요');
+      }
+    });
+
+    document.getElementById('relayStopBtn')?.addEventListener('click', () => {
+      stopRelay(false);
+    });
+
+    // 카드의 '열기 ↗'를 누를 때도 릴레이 모드면 어떤 앱을 열었는지 기록한다.
+    document.addEventListener('click', (e) => {
+      const target = e.target;
+      if (!target || !target.closest) return;
+      const link = target.closest('a.open-link');
+      if (!link) return;
+      const card = link.closest('.card[data-id]');
+      if (!card) return;
+      if (!isRelayOn()) return;
+      setRelayLastApp(card.dataset.id);
+    });
+
+    updateRelayToggleUI();
+
     function toggleStamp(id) {
       const key = `stamp:${todayStr}:${id}`;
       if (localStorage.getItem(key) === '1') {
@@ -2753,6 +2961,7 @@
             }
             const id = activeLink.dataset.seqId;
             if (!id) return;
+            if (isRelayOn()) setRelayLastApp(id);
             localStorage.setItem(`stamp:${todayStr}:${id}`, '1');
             setTimeout(() => { render(); }, 60);
           });
@@ -2889,6 +3098,7 @@
         }
         const id = link.getAttribute('data-seq-id');
         if (!id) return;
+        if (isRelayOn()) setRelayLastApp(id);
         localStorage.setItem(`stamp:${todayStr}:${id}`, '1');
         markSeqPassed(id);
         setTimeout(() => {
