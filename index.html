@@ -1512,7 +1512,7 @@
       'tmembership': 'intent://openurl?url=%2Fmps%2Fapp-bff%2Fprogram%2Fmission%2Fattd-check.do%3FloginYn%3DY%26onepassYn%3DY%26adReferer%3DSHARE#Intent;scheme=mponepass;package=com.tms;end',
       'okcashbag': 'intent://com.skmc.okcashbag.home_google/detail/event?url=https%3A%2F%2Fwebview.okcashbag.com%2Fv1.0%2Ftodaychoice%2Fmain.html#Intent;scheme=ocbt;package=com.skmc.okcashbag.home_google;end',
       'lstamp': 'intent://webview?url=https%3A%2F%2Fwww.lotteon.com%2Fm%2Flotteplus%2Fstamp%2Fmain%3Ftype%3Dshare%26ch_no%3D100279%26ch_dtl_no%3D1044428#Intent;scheme=onlotte;package=com.lotte;end',
-      'uplusone': 'intent://smsurl?url=%2F#Intent;scheme=upapp;package=com.lguplus.mobile.cs;end',
+      'uplusone': 'intent://smsurl?url=%2Fbenefit-event%2Fongoing%2F82627#Intent;scheme=upapp;package=com.lguplus.mobile.cs;end',
       'c_1796629450220': 'intent://VU0001R0001F01?pid=GO0605S0001F01&prdCode=2312160013#Intent;scheme=shinhansol;package=com.shinhan.sbanking;end',
       'lotteon': 'intent://webview?url=https%3A%2F%2Fwww.lotteon.com%2Fm%2Fevent%2Fattendancezone%2FeventDtl%3FevNo%3DE20261127026541%26dp_infw_cd%3DEVTE20261127026541%26mall_no%3D1%26ch_no%3D100279%26ch_dtl_no%3D1044428#Intent;scheme=onlotte;package=com.lotte;end',
       'emart': 'intent://open_main_webpage/?link=https://eapp.emart.com/event/detail/emartAttendanceImprove202612.do?trcknCode=share_banner#Intent;scheme=emart-today;package=com.emart.today;S.browser_fallback_url=https%3A%2F%2Feapp.emart.com%2Fevent%2Fdetail%2FemartAttendanceImprove202612.do%3FtrcknCode%3Dshare_banner;end',
@@ -1579,6 +1579,28 @@
       }
       localStorage.setItem(MIGRATE7_FLAG, '1');
     }
+
+    // v8: 유플러스원 링크를 출석체크 이벤트 직링(ongoing/82627)으로 바꾼다.
+    var MIGRATE8_FLAG = '__standalone_seeded_20261220_v8';
+    var MIGRATE8_UPLUS_URL = 'intent://smsurl?url=%2Fbenefit-event%2Fongoing%2F82627#Intent;scheme=upapp;package=com.lguplus.mobile.cs;end';
+    if (!localStorage.getItem(MIGRATE8_FLAG)) {
+      try {
+        ['override_app:uplusone', 'custom_app:uplusone'].forEach(function(key) {
+          var raw = localStorage.getItem(key);
+          if (!raw) return;
+          var obj = JSON.parse(raw);
+          if (obj && typeof obj.url === 'string' &&
+              (obj.url.indexOf('lguplus') !== -1 || obj.url.indexOf('smsurl?url=%2F#Intent') !== -1) &&
+              obj.url !== MIGRATE8_UPLUS_URL) {
+            obj.url = MIGRATE8_UPLUS_URL;
+            localStorage.setItem(key, JSON.stringify(obj));
+          }
+        });
+      } catch (e) {
+        console.error('Uplusone v8 migration error:', e);
+      }
+      localStorage.setItem(MIGRATE8_FLAG, '1');
+    }
   } catch (e) {
     console.error('Seed error:', e);
   }
@@ -1625,7 +1647,7 @@
       <div class="seq-square" id="seqSquare">
         <div id="seqBtnHost">
           <a class="seq-open-btn" data-seq-id="tmembership" href="intent://openurl?url=%2Fmps%2Fapp-bff%2Fprogram%2Fmission%2Fattd-check.do%3FloginYn%3DY%26onepassYn%3DY%26adReferer%3DSHARE#Intent;scheme=mponepass;package=com.tms;end">열기 ↗</a>
-          <a class="seq-open-btn" data-seq-id="uplusone" href="intent://smsurl?url=%2F#Intent;scheme=upapp;package=com.lguplus.mobile.cs;end">열기 ↗</a>
+          <a class="seq-open-btn" data-seq-id="uplusone" href="intent://smsurl?url=%2Fbenefit-event%2Fongoing%2F82627#Intent;scheme=upapp;package=com.lguplus.mobile.cs;end">열기 ↗</a>
           <a class="seq-open-btn" data-seq-id="lgmembership" href="intent://?af_deeplink=true&amp;af_dp=onelink-emapp%3A%2F%2F&amp;af_xp=custom&amp;campaign=None&amp;deep_link_value=%2Findex.html%3Fwv%3Dhttps%3A%2F%2Fevent.ext.membership.lge.co.kr%2Flevelup-2026-dec&amp;media_source=Custom-experience_21_Aug_2024&amp;onelink_id=vF8T&amp;shortlink=7bmtbibt&amp;source_caller=ui#Intent;scheme=onelink-emapp;package=com.lge.lgemembership;end">열기 ↗</a>
           <a class="seq-open-btn" data-seq-id="lstamp" href="intent://webview?url=https%3A%2F%2Fwww.lotteon.com%2Fm%2Flotteplus%2Fstamp%2Fmain%3Ftype%3Dshare%26ch_no%3D100279%26ch_dtl_no%3D1044428#Intent;scheme=onlotte;package=com.lotte;end">열기 ↗</a>
           <a class="seq-open-btn" data-seq-id="lotteon" href="intent://webview?url=https%3A%2F%2Fwww.lotteon.com%2Fm%2Fevent%2Fattendancezone%2FeventDtl%3FevNo%3DE20261127026541%26dp_infw_cd%3DEVTE20261127026541%26mall_no%3D1%26ch_no%3D100279%26ch_dtl_no%3D1044428#Intent;scheme=onlotte;package=com.lotte;end">열기 ↗</a>
@@ -1713,7 +1735,7 @@
         </div>
         <div class="card-meta">
           <span class="month-cnt">이달 0일</span>
-          <a class="open-link" href="intent://smsurl?url=%2F#Intent;scheme=upapp;package=com.lguplus.mobile.cs;end">열기 ↗</a>
+          <a class="open-link" href="intent://smsurl?url=%2Fbenefit-event%2Fongoing%2F82627#Intent;scheme=upapp;package=com.lguplus.mobile.cs;end">열기 ↗</a>
         </div>
         <svg class="stamp" viewBox="0 0 40 40" fill="none">
           <circle cx="20" cy="20" r="17" stroke="currentColor" stroke-width="2.5" stroke-dasharray="3 2"/>
@@ -2340,7 +2362,7 @@
 
     const DEFAULT_APPS = [
       { id: 'tmembership', name: 'T멤버십', cat: '출석체크', url: 'intent://openurl?url=%2Fmps%2Fapp-bff%2Fprogram%2Fmission%2Fattd-check.do%3FloginYn%3DY%26onepassYn%3DY%26adReferer%3DSHARE#Intent;scheme=mponepass;package=com.tms;end' },
-      { id: 'uplusone', name: '유플러스원', cat: '출석체크', url: 'intent://smsurl?url=%2F#Intent;scheme=upapp;package=com.lguplus.mobile.cs;end' },
+      { id: 'uplusone', name: '유플러스원', cat: '출석체크', url: 'intent://smsurl?url=%2Fbenefit-event%2Fongoing%2F82627#Intent;scheme=upapp;package=com.lguplus.mobile.cs;end' },
       { id: 'lgmembership', name: '엘지멤버십', cat: '출석체크', url: 'intent://?af_deeplink=true&af_dp=onelink-emapp%3A%2F%2F&af_xp=custom&campaign=None&deep_link_value=%2Findex.html%3Fwv%3Dhttps%3A%2F%2Fevent.ext.membership.lge.co.kr%2Flevelup-2026-dec&media_source=Custom-experience_21_Aug_2024&onelink_id=vF8T&shortlink=7bmtbibt&source_caller=ui#Intent;scheme=onelink-emapp;package=com.lge.lgemembership;end' },
       { id: 'lstamp', name: '롯데온 엘스탬프', cat: '출석체크', url: 'intent://webview?url=https%3A%2F%2Fwww.lotteon.com%2Fm%2Flotteplus%2Fstamp%2Fmain%3Ftype%3Dshare%26ch_no%3D100279%26ch_dtl_no%3D1044428#Intent;scheme=onlotte;package=com.lotte;end' },
       { id: 'lotteon', name: '롯데온 출첵', cat: '출석체크', url: 'intent://webview?url=https%3A%2F%2Fwww.lotteon.com%2Fm%2Fevent%2Fattendancezone%2FeventDtl%3FevNo%3DE20261127026541%26dp_infw_cd%3DEVTE20261127026541%26mall_no%3D1%26ch_no%3D100279%26ch_dtl_no%3D1044428#Intent;scheme=onlotte;package=com.lotte;end' },
