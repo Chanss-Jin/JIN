@@ -3269,6 +3269,18 @@
       localStorage.setItem('steps_items', JSON.stringify(items));
     }
 
+    // 안드로이드 앱(WebView)의 AndroidBridge에 오늘 걸음수 완료 여부와 밤 알림 시간을 전달한다.
+    // 일반 브라우저(PWA)에서는 AndroidBridge가 없으므로 아무 일도 하지 않는다.
+    function syncStepsToAndroid() {
+      try {
+        if (!window.AndroidBridge || typeof window.AndroidBridge.syncStepsStatus !== 'function') return;
+        const today = getTodayStr();
+        const isDone = localStorage.getItem('steps_done:' + today) === '1';
+        const alarmTime = localStorage.getItem('steps_alarm_time') || '22:00';
+        window.AndroidBridge.syncStepsStatus(today, isDone, alarmTime);
+      } catch (e) {}
+    }
+
     let editingStepId = null;
 
     function renderStepsCard() {
@@ -3442,6 +3454,8 @@
         syncLink.classList.toggle('pending', changed);
         syncLink.textContent = changed ? '변경 반영하기 🔔' : '알림 시간 반영 ↗';
       }
+
+      syncStepsToAndroid();
     }
 
     const stepsAddForm = document.getElementById('stepsAddForm');
@@ -3487,6 +3501,9 @@
 
     renderStepsCard();
     render();
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) syncStepsToAndroid();
+    });
     setInterval(() => {
       if (document.querySelector('.card.time-locked')) render();
     }, 30000);

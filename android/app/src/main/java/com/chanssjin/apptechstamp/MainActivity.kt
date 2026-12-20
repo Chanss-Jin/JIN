@@ -1,0 +1,298 @@
+package com.chanssjin.apptechstamp
+
+import android.Manifest
+import android.annotation.SuppressLint
+import android.app.Activity
+import android.content.ActivityNotFoundException
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.graphics.Color
+import android.net.Uri
+import android.os.Build
+import android.os.Bundle
+import android.view.View
+import android.view.WindowInsets
+import android.view.WindowInsetsController
+import android.webkit.WebResourceRequest
+import android.webkit.WebSettings
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import android.widget.FrameLayout
+import android.widget.Toast
+import java.util.Locale
+
+/**
+ * 매일 출석체크 스탬프 보드 — 네이티브 WebView 래퍼.
+ * GitHub Pages에 올라간 보드(https://chanss-jin.github.io/JIN/)를 불러오고,
+ * 앱 열기 링크(intent://, https 외부 링크, 커스텀 스킴)를 설치된 앱/브라우저로 넘긴다.
+ */
+class MainActivity : Activity() {
+
+    private lateinit var webView: WebView
+    private var currentDaySeoul: String = ""
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+
+        setupWindow()
+
+        webView = WebView(this)
+        val root = FrameLayout(this)
+        root.setBackgroundColor(Color.parseColor(BG_COLOR))
+        root.addView(
+            webView,
+            FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.MATCH_PARENT
+            )
+        )
+        setContentView(root)
+        applySystemBarInsets(root)
+
+        configureWebView()
+        requestNotificationPermissionIfNeeded()
+
+        currentDaySeoul = AlarmScheduler.todaySeoul()
+        AlarmScheduler.rescheduleFromPrefs(this)
+
+        val restored = savedInstanceState != null && webView.restoreState(savedInstanceState) != null
+        if (!restored) {
+            webView.loadUrl(START_URL)
+        }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        if (::webView.isInitialized) {
+            webView.saveState(outState)
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (::webView.isInitialized) {
+            webView.onResume()
+        }
+        // 앱을 다시 열었을 때 날짜가 바뀌었으면 새 날짜 기준으로 보드를 다시 불러온다.
+        val today = AlarmScheduler.todaySeoul()
+        if (::webView.isInitialized && today != currentDaySeoul) {
+            currentDaySeoul = today
+            webView.reload()
+        }
+    }
+
+    override fun onPause() {
+        if (::webView.isInitialized) {
+            webView.onPause()
+        }
+        super.onPause()
+    }
+
+    @Suppress("DEPRECATION")
+    override fun onBackPressed() {
+        if (::webView.isInitialized && webView.canGoBack()) {
+            webView.goBack()
+        } else {
+            super.onBackPressed()
+        }
+    }
+
+    private fun setupWindow() {
+        val bg = Color.parseColor(BG_COLOR)
+        window.statusBarColor = bg
+        window.navigationBarColor = bg
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            window.isNavigationBarContrastEnforced = false
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            window.setDecorFitsSystemWindows(false)
+            val lightBars = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or
+                WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
+            window.insetsController?.setSystemBarsAppearance(lightBars, lightBars)
+        } else {
+            @Suppress("DEPRECATION")
+            window.decorView.systemUiVisibility =
+                View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
+        }
+    }
+
+    /**
+     * Android 11+에서는 edge-to-edge로 그리므로 상태바·내비게이션바·키보드 영역만큼
+     * 루트 컨테이너에 여백을 준다. (Android 15의 강제 edge-to-edge도 함께 처리)
+     */
+    private fun applySystemBarInsets(root: View) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return
+        root.setOnApplyWindowInsetsListener { view, insets ->
+            val bars = insets.getInsets(
+                WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout()
+            )
+            val ime = insets.getInsets(WindowInsets.Type.ime())
+            view.setPadding(
+                bars.left,
+                bars.top,
+                bars.right,
+                maxOf(bars.bottom, ime.bottom)
+            )
+            insets
+        }
+    }
+
+    @SuppressLint("SetJavaScriptEnabled")
+    private fun configureWebView() {
+        webView.setBackgroundColor(Color.parseColor(BG_COLOR))
+
+        webView.settings.apply {
+            javaScriptEnabled = true
+            domStorageEnabled = true
+            databaseEnabled = true
+            setSupportMultipleWindows(false)
+            javaScriptCanOpenWindowsAutomatically = true
+            mixedContentMode = WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE
+            cacheMode = WebSettings.LOAD_DEFAULT
+            loadWithOverviewMode = true
+            useWideViewPort = true
+            mediaPlaybackRequiresUserGesture = false
+            // WebView 전용 표시("; wv", "Version/4.0")를 빼서 일반 Chrome 모바일 UA처럼 보이게 한다.
+            userAgentString = userAgentString
+                .replace("; wv", "")
+                .replace(" Version/4.0", "")
+        }
+
+        webView.addJavascriptInterface(AndroidBridge(this), "AndroidBridge")
+
+        webView.webViewClient = object : WebViewClient() {
+            override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
+                val url = request.url?.toString() ?: return false
+                return handleUrl(url)
+            }
+        }
+    }
+
+    private fun requestNotificationPermissionIfNeeded() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) {
+            requestPermissions(
+                arrayOf(Manifest.permission.POST_NOTIFICATIONS),
+                REQUEST_POST_NOTIFICATIONS
+            )
+        }
+    }
+
+    /**
+     * @return true면 WebView가 직접 로드하지 않고 우리가 처리했다는 뜻.
+     */
+    private fun handleUrl(url: String): Boolean {
+        // 보드 자체(GitHub Pages)는 WebView 안에서 연다.
+        if (url.startsWith(HOME_PREFIX)) return false
+
+        if (url.startsWith("intent://", ignoreCase = true)) {
+            handleIntentUri(url)
+            return true
+        }
+
+        val uri = try {
+            Uri.parse(url)
+        } catch (e: Exception) {
+            return true
+        }
+        val scheme = uri.scheme?.lowercase(Locale.ROOT) ?: ""
+
+        // 외부 http/https 링크(앱링크 브릿지, onelink.me, deepLinkGate 등)는 기본 브라우저/앱으로 넘긴다.
+        if (scheme == "http" || scheme == "https") {
+            try {
+                startActivity(Intent(Intent.ACTION_VIEW, uri))
+            } catch (e: Exception) {
+                toast(getString(R.string.no_app_to_open))
+            }
+            return true
+        }
+
+        // 픽클 앱 전용 버튼(prompt:...)은 안드로이드 앱에서 동작하지 않는다.
+        if (scheme == "prompt") {
+            toast(getString(R.string.pickle_only_link))
+            return true
+        }
+
+        // 커스텀 스킴(monimoapp://, bslink://, seoulhealthcare://, tel:, sms:, mailto: 등)
+        try {
+            startActivity(Intent(Intent.ACTION_VIEW, uri).addCategory(Intent.CATEGORY_BROWSABLE))
+        } catch (e: ActivityNotFoundException) {
+            try {
+                startActivity(Intent(Intent.ACTION_VIEW, uri))
+            } catch (e2: Exception) {
+                toast(getString(R.string.no_app_to_open))
+            }
+        } catch (e: Exception) {
+            toast(getString(R.string.no_app_to_open))
+        }
+        return true
+    }
+
+    private fun handleIntentUri(url: String) {
+        val intent: Intent = try {
+            Intent.parseUri(url, Intent.URI_INTENT_SCHEME)
+        } catch (e: Exception) {
+            toast(getString(R.string.no_app_to_open))
+            return
+        }
+
+        intent.addCategory(Intent.CATEGORY_BROWSABLE)
+        intent.component = null
+        intent.selector = null
+
+        try {
+            startActivity(intent)
+            return
+        } catch (e: ActivityNotFoundException) {
+            // 설치된 앱이 없으면 아래 fallback으로 이어간다.
+        } catch (e: Exception) {
+            // 잘못된 intent도 아래 fallback으로 이어간다.
+        }
+
+        // 1) 브라우저 대체 URL(browser_fallback_url)
+        val fallbackUrl = intent.getStringExtra("browser_fallback_url")
+        if (!fallbackUrl.isNullOrBlank()) {
+            try {
+                startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(fallbackUrl)))
+                return
+            } catch (e: Exception) {
+                // 다음 fallback 시도
+            }
+        }
+
+        // 2) Play 스토어 설치 페이지
+        val pkg = intent.`package`
+        if (!pkg.isNullOrBlank()) {
+            try {
+                startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=$pkg")))
+                return
+            } catch (e: Exception) {
+                try {
+                    startActivity(
+                        Intent(
+                            Intent.ACTION_VIEW,
+                            Uri.parse("https://play.google.com/store/apps/details?id=$pkg")
+                        )
+                    )
+                    return
+                } catch (e2: Exception) {
+                    // 아래 토스트로 안내
+                }
+            }
+        }
+
+        toast(getString(R.string.no_app_to_open))
+    }
+
+    private fun toast(message: String) {
+        Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
+    }
+
+    companion object {
+        const val START_URL = "https://chanss-jin.github.io/JIN/"
+        const val HOME_PREFIX = "https://chanss-jin.github.io/JIN"
+        private const val BG_COLOR = "#f6f3ec"
+        private const val REQUEST_POST_NOTIFICATIONS = 1001
+    }
+}

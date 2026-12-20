@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">매일 출석체크</string>
+    <string name="no_app_to_open">이 링크를 열 수 있는 앱이 없어요</string>
+    <string name="pickle_only_link">이 버튼은 픽클 앱에서만 쓸 수 있어요</string>
+    <string name="alarm_channel_name">걸음수 리워드 알림</string>
+    <string name="alarm_channel_desc">매일 밤 걸음수 리워드 체크 전 알림</string>
+    <string name="alarm_notification_title">🚶 오늘 걸음수 리워드</string>
+    <string name="alarm_notification_text">아직 체크 전이에요! 눌러서 바로 확인하세요.</string>
+</resources>
