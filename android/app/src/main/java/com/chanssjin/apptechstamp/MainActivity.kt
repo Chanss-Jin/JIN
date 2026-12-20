@@ -56,7 +56,12 @@ class MainActivity : Activity() {
             try { setupWindow() } catch (_: Throwable) {}
             try { applySystemBarInsets(root) } catch (_: Throwable) {}
 
-            configureWebView()
+            try {
+                configureWebView()
+            } catch (t: Throwable) {
+                showStartupError(t)
+                return
+            }
             try { requestNotificationPermissionIfNeeded() } catch (_: Throwable) {}
 
             currentDaySeoul = AlarmScheduler.todaySeoul()
@@ -165,16 +170,20 @@ class MainActivity : Activity() {
     private fun applySystemBarInsets(root: View) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return
         root.setOnApplyWindowInsetsListener { view, insets ->
-            val bars = insets.getInsets(
-                WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout()
-            )
-            val ime = insets.getInsets(WindowInsets.Type.ime())
-            view.setPadding(
-                bars.left,
-                bars.top,
-                bars.right,
-                maxOf(bars.bottom, ime.bottom)
-            )
+            try {
+                val bars = insets.getInsets(
+                    WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout()
+                )
+                val ime = insets.getInsets(WindowInsets.Type.ime())
+                view.setPadding(
+                    bars.left,
+                    bars.top,
+                    bars.right,
+                    maxOf(bars.bottom, ime.bottom)
+                )
+            } catch (_: Throwable) {
+                // 인셋 처리 중 예외가 나도 앱이 죽지 않도록 기본 여백 없이 진행한다.
+            }
             insets
         }
     }
