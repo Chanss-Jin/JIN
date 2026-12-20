@@ -127,10 +127,17 @@ class MainActivity : Activity() {
             if (launchedExternalApp) {
                 launchedExternalApp = false
                 if (::webView.isInitialized) {
-                    webView.evaluateJavascript(
-                        "window.__onAndroidRelayResume && window.__onAndroidRelayResume();",
-                        null
-                    )
+                    // onResume 직후 한 프레임 기다렸다가 웹 보드의 릴레이 모드 콜백을 실행한다.
+                    webView.postDelayed({
+                        try {
+                            if (::webView.isInitialized) {
+                                webView.evaluateJavascript(
+                                    "window.__onAndroidRelayResume && window.__onAndroidRelayResume();",
+                                    null
+                                )
+                            }
+                        } catch (_: Throwable) {}
+                    }, 150L)
                 }
             }
         } catch (_: Throwable) {
@@ -250,7 +257,7 @@ class MainActivity : Activity() {
     /**
      * @return true면 WebView가 직접 로드하지 않고 우리가 처리했다는 뜻.
      */
-    private fun handleUrl(url: String): Boolean {
+    internal fun handleUrl(url: String): Boolean {
         // 보드 자체(GitHub Pages)는 WebView 안에서 연다.
         if (url.startsWith(HOME_PREFIX)) return false
 
