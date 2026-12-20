@@ -24,10 +24,13 @@ jobs:
           java-version: '17'
 
       - name: Restore fixed debug keystore
-        if: ${{ secrets.DEBUG_KEYSTORE_B64 != '' }}
+        env:
+          DEBUG_KEYSTORE_B64: ${{ secrets.DEBUG_KEYSTORE_B64 }}
         run: |
-          mkdir -p ~/.android
-          echo "${{ secrets.DEBUG_KEYSTORE_B64 }}" | base64 -d > ~/.android/debug.keystore
+          if [ -n "$DEBUG_KEYSTORE_B64" ]; then
+            mkdir -p ~/.android
+            printf '%s' "$DEBUG_KEYSTORE_B64" | base64 -d > ~/.android/debug.keystore
+          fi
 
       - name: Set up Gradle 8.10.2
         uses: gradle/actions/setup-gradle@v4
