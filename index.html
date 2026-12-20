@@ -2530,6 +2530,11 @@
     let relayLastAppId = localStorage.getItem('relay_last_app_id') || null;
     let relayTimer = null;
     let relayNextApp = null;
+    // 이 화면에서 릴레이 링크를 누른 적이 있는지 / 페이지가 숨겨졌다 돌아온 적이 있는지.
+    // 새로 연 화면에 이전 세션의 relay_last_app_id만 남아 있을 때 잘못 도장 찍지 않도록 구분한다.
+    let relayArmedByClick = false;
+    let relaySawHidden = false;
+    let relayResumeCheckTimer = null;
 
     function isRelayOn() {
       return localStorage.getItem('relay_mode') === '1';
@@ -2588,6 +2593,13 @@
     }
 
     function openUrlViaLink(url) {
+      // Android WebView(MainActivity.shouldOverrideUrlLoading)는 보드가 아닌 모든 URL을 가로채
+      // 외부 앱/브라우저로 넘기고 true를 반환하므로 location.href로 열어도 보드 화면은 그대로 남는다.
+      // setTimeout 안이라 사용자 제스처가 없어 a.click()이 무시되는 경우가 있어 location.href를 우선 사용한다.
+      try {
+        window.location.href = url;
+        return;
+      } catch (_) {}
       try {
         const a = document.createElement('a');
         a.href = url;
@@ -2595,9 +2607,7 @@
         document.body.appendChild(a);
         a.click();
         setTimeout(() => { try { a.remove(); } catch (_) {} }, 100);
-      } catch (_) {
-        try { window.location.href = url; } catch (_) {}
-      }
+      } catch (_) {}
     }
 
     function scheduleRelayOpen(nextApp) {
@@ -2625,6 +2635,9 @@
 
     function handleRelayResume() {
       if (!isRelayOn()) return;
+      // onResume 콜백(__onAndroidRelayResume)과 visibilitychange/focus가 함께 불려도
+      // 이미 다음 앱 예약이 걸려 있으면 다시 처리하지 않는다(중복 도장·중복 열기 방지).
+      if (relayTimer || relayNextApp) return;
       const lastId = relayLastAppId || localStorage.getItem('relay_last_app_id') || '';
       if (!lastId) return;
 
@@ -2648,10 +2661,38 @@
       try { handleRelayResume(); } catch (_) {}
     };
 
+    function canAutoRelayResume() {
+      return relayArmedByClick || relaySawHidden;
+    }
+
+    function scheduleRelayResumeCheck() {
+      if (relayResumeCheckTimer) clearTimeout(relayResumeCheckTimer);
+      relayResumeCheckTimer = setTimeout(() => {
+        relayResumeCheckTimer = null;
+        try { handleRelayResume(); } catch (_) {}
+      }, 150);
+    }
+
+    // Android onResume 콜백이 오지 않거나 늦게 오는 경우(웹/PWA, WebView 타이밍 경합)를 위한 보조 트리거.
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden') {
+        relaySawHidden = true;
+        return;
+      }
+      if (document.visibilityState === 'visible' && canAutoRelayResume()) {
+        scheduleRelayResumeCheck();
+      }
+    });
+
+    window.addEventListener('focus', () => {
+      if (canAutoRelayResume()) scheduleRelayResumeCheck();
+    });
+
     document.getElementById('relayToggleBtn')?.addEventListener('click', () => {
       if (isRelayOn()) {
         stopRelay(false);
       } else {
+        setRelayLastApp(null);
         setRelayMode(true);
         showToast('⚡ 릴레이 모드 ON — 앱을 열고 돌아오면 다음 앱으로 넘어가요');
       }
@@ -2661,17 +2702,38 @@
       stopRelay(false);
     });
 
-    // 카드의 '열기 ↗'를 누를 때도 릴레이 모드면 어떤 앱을 열었는지 기록한다.
-    document.addEventListener('click', (e) => {
+    // 카드의 '열기 ↗'나 '순서대로 열기' 버튼을 누르는 순간, 캡처 단계(pointerdown/click)에서
+    // 어떤 앱을 열었는지 즉시 기록한다. 버블 단계 click만 기다리면 Android WebView가
+    // <a href> 이동을 먼저 가로챌 때 기록을 놓칠 수 있다.
+    function recordRelayClick(e) {
+      if (!isRelayOn()) return;
+      if (e.type === 'pointerdown' && typeof e.button === 'number' && e.button !== 0) return;
       const target = e.target;
       if (!target || !target.closest) return;
-      const link = target.closest('a.open-link');
-      if (!link) return;
-      const card = link.closest('.card[data-id]');
-      if (!card) return;
-      if (!isRelayOn()) return;
-      setRelayLastApp(card.dataset.id);
-    });
+
+      const cardLink = target.closest('a.open-link');
+      if (cardLink) {
+        const card = cardLink.closest('.card[data-id]');
+        if (card && card.dataset && card.dataset.id) {
+          relayArmedByClick = true;
+          setRelayLastApp(card.dataset.id);
+        }
+        return;
+      }
+
+      const seqLink = target.closest('.seq-open-btn');
+      if (seqLink) {
+        if (Date.now() < suppressSeqClickUntil) return;
+        const seqId = seqLink.dataset ? seqLink.dataset.seqId : seqLink.getAttribute('data-seq-id');
+        if (seqId) {
+          relayArmedByClick = true;
+          setRelayLastApp(seqId);
+        }
+      }
+    }
+
+    document.addEventListener('pointerdown', recordRelayClick, true);
+    document.addEventListener('click', recordRelayClick, true);
 
     updateRelayToggleUI();
 
