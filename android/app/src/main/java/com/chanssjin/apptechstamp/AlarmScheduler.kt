@@ -22,6 +22,7 @@ object AlarmScheduler {
     const val DEFAULT_ALARM_TIME = "22:00"
 
     private const val ALARM_REQUEST_CODE = 2200
+    private const val SHOW_REQUEST_CODE = 2202
     private val KST: TimeZone = TimeZone.getTimeZone("Asia/Seoul")
     private val TIME_PATTERN = Regex("^([01]?\\d|2[0-3]):([0-5]\\d)$")
 
@@ -73,6 +74,29 @@ object AlarmScheduler {
             Intent(context, StepsAlarmReceiver::class.java).setAction(ACTION_STEPS_ALARM),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
+
+        // 알람 시계처럼 정각에 정확히 울리도록 setAlarmClock을 우선 사용한다.
+        // 상태바에 알람 아이콘이 표시되고 Doze/배터리 최적화에 밀리지 않는다.
+        val showIntent = PendingIntent.getActivity(
+            context,
+            SHOW_REQUEST_CODE,
+            Intent(context, MainActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or
+                    Intent.FLAG_ACTIVITY_CLEAR_TOP or
+                    Intent.FLAG_ACTIVITY_SINGLE_TOP
+            },
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+
+        try {
+            alarmManager.setAlarmClock(
+                AlarmManager.AlarmClockInfo(trigger.timeInMillis, showIntent),
+                pendingIntent
+            )
+            return
+        } catch (e: SecurityException) {
+            // 정확한 알람 권한이 없으면 아래 정확/일반 알람으로 대체
+        }
 
         val canScheduleExact = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             try {

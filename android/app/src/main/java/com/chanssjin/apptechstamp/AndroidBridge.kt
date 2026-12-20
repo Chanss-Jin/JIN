@@ -1,7 +1,11 @@
 package com.chanssjin.apptechstamp
 
+import android.Manifest
 import android.content.Context
+import android.content.pm.PackageManager
+import android.os.Build
 import android.webkit.JavascriptInterface
+import android.widget.Toast
 
 /**
  * index.html의 window.AndroidBridge.
@@ -23,6 +27,35 @@ class AndroidBridge(private val activity: MainActivity) {
         activity.runOnUiThread {
             try {
                 activity.handleUrl(target)
+            } catch (_: Throwable) {}
+        }
+    }
+
+    /**
+     * 보드의 '🔔 알림 테스트' 버튼에서 호출한다.
+     * 알림 권한이 없으면 요청하고, 있으면 밤 알림과 같은 리마인더 알림을 즉시 띄운다.
+     */
+    @JavascriptInterface
+    fun sendTestStepsNotification() {
+        activity.runOnUiThread {
+            try {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                    activity.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) !=
+                    PackageManager.PERMISSION_GRANTED
+                ) {
+                    activity.requestPermissions(
+                        arrayOf(Manifest.permission.POST_NOTIFICATIONS),
+                        1001
+                    )
+                    Toast.makeText(
+                        activity,
+                        "알림 권한을 허용한 뒤 다시 눌러 주세요",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                    return@runOnUiThread
+                }
+                StepsAlarmReceiver.showReminderNotification(activity.applicationContext)
+                Toast.makeText(activity, "테스트 알림을 보냈어요!", Toast.LENGTH_SHORT).show()
             } catch (_: Throwable) {}
         }
     }

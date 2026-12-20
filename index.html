@@ -994,6 +994,21 @@
       color: #2563eb;
     }
 
+    .steps-test-btn {
+      display: none;
+      align-items: center;
+      gap: 4px;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 6px 11px;
+      border-radius: 999px;
+      border: 1.5px solid #f59e0b;
+      background: rgba(245, 158, 11, 0.12);
+      color: #b45309;
+      cursor: pointer;
+      font-family: inherit;
+    }
+
     .steps-sub-list {
       display: flex;
       flex-direction: column;
@@ -2128,6 +2143,7 @@
           <input type="time" class="steps-alarm-input" id="stepsAlarmTime" value="21:30" />
         </label>
         <a class="steps-sync-link" id="stepsSyncLink" href="prompt:출석체크 보드의 걸음수 밤 알림 시간 변경 반영해 줘.">알림 시간 반영 ↗</a>
+        <button type="button" class="steps-test-btn" id="stepsTestNotifBtn">🔔 알림 테스트</button>
       </div>
     </section>
 
@@ -3896,6 +3912,22 @@
         renderStepsCard();
         showToast('시간 바꿨어요 — 오른쪽 반영 버튼을 눌러 주세요');
       });
+    }
+
+    // 안드로이드 앱(v1.0.4+)에서만 보이는 알림 테스트 버튼.
+    // 일반 브라우저(PWA)/Pickle에서는 AndroidBridge가 없으므로 숨김 상태를 유지한다.
+    const stepsTestBtn = document.getElementById('stepsTestNotifBtn');
+    if (stepsTestBtn) {
+      if (window.AndroidBridge && typeof window.AndroidBridge.sendTestStepsNotification === 'function') {
+        stepsTestBtn.style.display = 'inline-flex';
+        stepsTestBtn.addEventListener('click', () => {
+          try {
+            window.AndroidBridge.sendTestStepsNotification();
+          } catch (e) {}
+        });
+      } else {
+        stepsTestBtn.style.display = 'none';
+      }
     }
 
     renderStepsCard();
