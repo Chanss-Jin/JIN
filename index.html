@@ -1348,6 +1348,26 @@
       }
       localStorage.setItem(MIGRATE_FLAG, '1');
     }
+
+    // v3: v2로 intent://epost.web…로 바뀌었던 우체국뱅킹 링크를 이벤트 주소로 되돌린다.
+    var MIGRATE3_FLAG = '__standalone_seeded_20261220_v3';
+    var MIGRATE3_EPOST_URL = 'https://m.epostbank.go.kr/MWEVDM00MS.do?evetId=622';
+    if (!localStorage.getItem(MIGRATE3_FLAG)) {
+      try {
+        ['override_app:c_1796712310802', 'custom_app:c_1796712310802'].forEach(function(key) {
+          var raw = localStorage.getItem(key);
+          if (!raw) return;
+          var obj = JSON.parse(raw);
+          if (obj && typeof obj.url === 'string' && obj.url.indexOf('intent://epost.web') !== -1) {
+            obj.url = MIGRATE3_EPOST_URL;
+            localStorage.setItem(key, JSON.stringify(obj));
+          }
+        });
+      } catch (e) {
+        console.error('Epost v3 migration error:', e);
+      }
+      localStorage.setItem(MIGRATE3_FLAG, '1');
+    }
   } catch (e) {
     console.error('Seed error:', e);
   }
@@ -1419,7 +1439,7 @@
           <a class="seq-open-btn" data-seq-id="c_1796635137979" href="https://ozip.me/57bdFkH">열기 ↗</a>
           <a class="seq-open-btn" data-seq-id="c_1796636107486" href="https://nsol.shinhan.com/link.html?pr_id=VU0001R0001F01&amp;pid=GO0404S0001F01">열기 ↗</a>
           <a class="seq-open-btn" data-seq-id="c_1796642956166" href="https://www.pocketcu.co.kr/deepLink/checkAppInstall?viewType=1&amp;viewUrl=/event/eventView/9005261111738">열기 ↗</a>
-          <a class="seq-open-btn" data-seq-id="c_1796712310802" href="intent://epost.web#Intent;scheme=com.epost.web;package=com.epost.psf.sdsi;S.browser_fallback_url=https%3A%2F%2Fplay.google.com%2Fstore%2Fapps%2Fdetails%3Fid%3Dcom.epost.psf.sdsi;end">열기 ↗</a>
+          <a class="seq-open-btn" data-seq-id="c_1796712310802" href="https://m.epostbank.go.kr/MWEVDM00MS.do?evetId=622">열기 ↗</a>
           <a class="seq-open-btn" data-seq-id="c_cherrywalk" href="https://cherry.charity/public/entry?url=/&amp;se=chywlk">열기 ↗</a>
           <a class="seq-open-btn" data-seq-id="c_samsungfire_lounge" href="https://chac.samsungfire.com/care/mobile/service/gate.html">열기 ↗</a>
           <a class="seq-open-btn" data-seq-id="c_kb_checkin" href="https://obank.kbstar.com/quics?page=C041244&amp;scheme=kbbank">열기 ↗</a>
@@ -1871,7 +1891,7 @@
         </div>
         <div class="card-meta">
           <span class="month-cnt">이달 0일</span>
-          <a class="open-link" href="intent://epost.web#Intent;scheme=com.epost.web;package=com.epost.psf.sdsi;S.browser_fallback_url=https%3A%2F%2Fplay.google.com%2Fstore%2Fapps%2Fdetails%3Fid%3Dcom.epost.psf.sdsi;end">열기 ↗</a>
+          <a class="open-link" href="https://m.epostbank.go.kr/MWEVDM00MS.do?evetId=622">열기 ↗</a>
         </div>
         <svg class="stamp" viewBox="0 0 40 40" fill="none">
           <circle cx="20" cy="20" r="17" stroke="currentColor" stroke-width="2.5" stroke-dasharray="3 2"/>
@@ -2128,7 +2148,7 @@
       { id: 'c_1796635137979', name: '오늘의가든', cat: '키우기', url: 'https://ozip.me/57bdFkH' },
       { id: 'c_1796636107486', name: 'SOL 처음크루', cat: '필수!!리워드', url: 'https://nsol.shinhan.com/link.html?pr_id=VU0001R0001F01&pid=GO0404S0001F01' },
       { id: 'c_1796642956166', name: 'CU 출첵', cat: '출석체크', url: 'https://www.pocketcu.co.kr/deepLink/checkAppInstall?viewType=1&viewUrl=/event/eventView/9005261111738' },
-      { id: 'c_1796712310802', name: '우체국뱅킹', cat: '출석체크', url: 'intent://epost.web#Intent;scheme=com.epost.web;package=com.epost.psf.sdsi;S.browser_fallback_url=https%3A%2F%2Fplay.google.com%2Fstore%2Fapps%2Fdetails%3Fid%3Dcom.epost.psf.sdsi;end' },
+      { id: 'c_1796712310802', name: '우체국뱅킹', cat: '출석체크', url: 'https://m.epostbank.go.kr/MWEVDM00MS.do?evetId=622' },
       { id: 'c_cherrywalk', name: '체리워크', cat: '출석체크', url: 'https://cherry.charity/public/entry?url=/&se=chywlk' },
       { id: 'c_samsungfire_lounge', name: '삼성화재 라운지', cat: '출석체크', url: 'https://chac.samsungfire.com/care/mobile/service/gate.html' },
       { id: 'c_kb_checkin', name: 'KB 출석체크', cat: '출석체크', url: 'https://obank.kbstar.com/quics?page=C041244&scheme=kbbank' },
