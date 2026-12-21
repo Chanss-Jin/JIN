@@ -1754,6 +1754,30 @@
       }
       localStorage.setItem(MIGRATE11_FLAG, '1');
     }
+
+    // v12: 아파트아이 링크를 cash_save 내부 웹뷰 직링으로 바꾼다.
+    // 예전 aptip 홈 직링(intent://#Intent;scheme=aptip…)을 쓰던 기기만 교체하고, 다른 필드와 사용자가 직접 바꾼 주소는 보존한다.
+    var MIGRATE12_FLAG = '__standalone_seeded_20261221_v12';
+    var MIGRATE12_APTI_OLD_URL = 'intent://#Intent;scheme=aptip;package=aptip.app;end';
+    var MIGRATE12_APTI_URL = 'intent://aptip.app?link=https%3A%2F%2Fazweb.apti.co.kr%2Fv2f%2Fcash%2Fcash_save#Intent;scheme=aptip;package=aptip.app;end';
+    if (!localStorage.getItem(MIGRATE12_FLAG)) {
+      try {
+        ['override_app:apti', 'custom_app:apti'].forEach(function(key) {
+          var raw = localStorage.getItem(key);
+          if (!raw) return;
+          try {
+            var obj = JSON.parse(raw);
+            if (obj && typeof obj.url === 'string' && obj.url === MIGRATE12_APTI_OLD_URL) {
+              obj.url = MIGRATE12_APTI_URL;
+              localStorage.setItem(key, JSON.stringify(obj));
+            }
+          } catch (e12) {}
+        });
+      } catch (e) {
+        console.error('Apti v12 migration error:', e);
+      }
+      localStorage.setItem(MIGRATE12_FLAG, '1');
+    }
   } catch (e) {
     console.error('Seed error:', e);
   }
@@ -1835,7 +1859,7 @@
           <a class="seq-open-btn" data-seq-id="c_kbpay" href="intent://#Intent;scheme=kbpay-kbkookmincard;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;package=com.kbcard.cxh.appcard;end">열기 ↗</a>
           <a class="seq-open-btn" data-seq-id="c_shinhancard_quiz" href="intent://goto_screen?screenid=NATIVE%7CRBFNA8021X01#Intent;scheme=shinhan-appcard;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;package=com.shcard.smartpay;end">열기 ↗</a>
           <a class="seq-open-btn" data-seq-id="c_thehyundai_hi" href="intent:///promotion/event/detail?eventNo=00011161#Intent;scheme=ncpapp;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;package=com.hdmallapp.thehyundai;S.browser_fallback_url=https%3A%2F%2Fhi.thehyundai.com%2Fpromotion%2Fevent%2Fdetail%3FeventNo%3D00011161;end">열기 ↗</a>
-          <a class="seq-open-btn" data-seq-id="apti" href="intent://#Intent;scheme=aptip;package=aptip.app;end">열기 ↗</a>
+          <a class="seq-open-btn" data-seq-id="apti" href="intent://aptip.app?link=https%3A%2F%2Fazweb.apti.co.kr%2Fv2f%2Fcash%2Fcash_save#Intent;scheme=aptip;package=aptip.app;end">열기 ↗</a>
         </div>
         <div class="seq-square-overlay">
           <div class="seq-meta" id="seqMeta">1/1</div>
@@ -2379,7 +2403,7 @@
         </div>
         <div class="card-meta">
           <span class="month-cnt">이달 0일</span>
-          <a class="open-link" href="intent://#Intent;scheme=aptip;package=aptip.app;end">열기 ↗</a>
+          <a class="open-link" href="intent://aptip.app?link=https%3A%2F%2Fazweb.apti.co.kr%2Fv2f%2Fcash%2Fcash_save#Intent;scheme=aptip;package=aptip.app;end">열기 ↗</a>
         </div>
         <svg class="stamp" viewBox="0 0 40 40" fill="none">
           <circle cx="20" cy="20" r="17" stroke="currentColor" stroke-width="2.5" stroke-dasharray="3 2"/>
@@ -2565,7 +2589,7 @@
       { id: 'c_kbpay', name: 'KB Pay', cat: '출석체크', url: 'intent://#Intent;scheme=kbpay-kbkookmincard;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;package=com.kbcard.cxh.appcard;end' },
       { id: 'c_shinhancard_quiz', name: '신한카드 퀴즈', cat: '출석체크', url: 'intent://goto_screen?screenid=NATIVE%7CRBFNA8021X01#Intent;scheme=shinhan-appcard;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;package=com.shcard.smartpay;end' },
       { id: 'c_thehyundai_hi', name: '더현대 Hi', cat: '출석체크', url: 'intent:///promotion/event/detail?eventNo=00011161#Intent;scheme=ncpapp;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;package=com.hdmallapp.thehyundai;S.browser_fallback_url=https%3A%2F%2Fhi.thehyundai.com%2Fpromotion%2Fevent%2Fdetail%3FeventNo%3D00011161;end' },
-      { id: 'apti', name: '아파트아이', cat: '출석체크', url: 'intent://#Intent;scheme=aptip;package=aptip.app;end' }
+      { id: 'apti', name: '아파트아이', cat: '출석체크', url: 'intent://aptip.app?link=https%3A%2F%2Fazweb.apti.co.kr%2Fv2f%2Fcash%2Fcash_save#Intent;scheme=aptip;package=aptip.app;end' }
     ];
 
     function getCategories() {
