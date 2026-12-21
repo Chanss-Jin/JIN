@@ -341,8 +341,24 @@ class MainActivity : Activity() {
             }
         }
 
-        // 2) Play 스토어 설치 페이지
+        // 2) 설치된 앱의 런처 인텐트로 바로 열기 (스킴이 맞지 않는 앱용 fallback)
+        //    예: 아파트아이(aptip.app)처럼 스킴 실행에 실패해도 패키지가 설치돼 있으면 앱 홈을 연다.
         val pkg = intent.`package`
+        if (!pkg.isNullOrBlank()) {
+            try {
+                val launchIntent = packageManager.getLaunchIntentForPackage(pkg)
+                if (launchIntent != null) {
+                    launchIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    startActivity(launchIntent)
+                    launchedExternalApp = true
+                    return
+                }
+            } catch (e: Exception) {
+                // 조회/실행에 실패하면 아래 Play 스토어 fallback으로 이어간다.
+            }
+        }
+
+        // 3) Play 스토어 설치 페이지
         if (!pkg.isNullOrBlank()) {
             try {
                 startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=$pkg")))

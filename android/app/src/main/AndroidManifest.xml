@@ -9,6 +9,16 @@
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.VIBRATE" />
 
+    <!-- Android 11(API 30+)에서 packageManager.getLaunchIntentForPackage(pkg)로
+         다른 앱의 런처 인텐트를 찾을 수 있도록 런처 인텐트만 조회를 허용한다.
+         QUERY_ALL_PACKAGES 권한은 사용하지 않는다. -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
+    </queries>
+
     <application
         android:name=".App"
         android:allowBackup="true"
