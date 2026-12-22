@@ -180,6 +180,46 @@
     </div>
 
     <div class="list">
+      <a class="link-card" data-id="air_scheme_short" href="ukbanksmartbankair://PBKOFR000600?phashid=Qa3p3v2">
+        <div class="card-top">
+          <span class="card-name">신규 1 · Airbridge 스킴 + phashid=Qa3p3v2</span>
+          <span class="card-arrow">열기 →</span>
+        </div>
+        <div class="card-desc">Airbridge 테스트에서 확인된 ukbanksmartbankair:// 형식에 짧은 추천 코드 전달</div>
+      </a>
+
+      <a class="link-card" data-id="air_intent_short" href="intent://PBKOFR000600?phashid=Qa3p3v2#Intent;scheme=ukbanksmartbankair;package=com.kbankwith.smartbank;end">
+        <div class="card-top">
+          <span class="card-name">신규 2 · Airbridge intent + phashid=Qa3p3v2</span>
+          <span class="card-arrow">열기 →</span>
+        </div>
+        <div class="card-desc">안드로이드 intent 래핑 버전</div>
+      </a>
+
+      <a class="link-card" data-id="air_scheme_menu" href="ukbanksmartbankair://PBKOFR000600">
+        <div class="card-top">
+          <span class="card-name">신규 3 · Airbridge 스킴 · 돈나무만 (PBKOFR000600)</span>
+          <span class="card-arrow">열기 →</span>
+        </div>
+        <div class="card-desc">추천 코드 없이 돈나무 화면 바로 열기</div>
+      </a>
+
+      <a class="link-card" data-id="web_short_raw" href="intent://ukbanksmartbankweb?{&quot;menuid&quot;:&quot;PBKOFR000600&quot;,&quot;phashid&quot;:&quot;Qa3p3v2&quot;}#Intent;scheme=ukbanksmartbankweb;package=com.kbankwith.smartbank;end">
+        <div class="card-top">
+          <span class="card-name">신규 4 · web 스킴 + 짧은 phashid=Qa3p3v2 (raw JSON)</span>
+          <span class="card-arrow">열기 →</span>
+        </div>
+        <div class="card-desc">바뀌는 긴 param 대신 고정 코드 Qa3p3v2 직접 전달</div>
+      </a>
+
+      <a class="link-card" data-id="web_short_enc" href="intent://ukbanksmartbankweb?%7B%22menuid%22%3A%22PBKOFR000600%22%2C%22phashid%22%3A%22Qa3p3v2%22%7D#Intent;scheme=ukbanksmartbankweb;package=com.kbankwith.smartbank;end">
+        <div class="card-top">
+          <span class="card-name">신규 5 · web 스킴 + 짧은 phashid=Qa3p3v2 (URL 인코딩)</span>
+          <span class="card-arrow">열기 →</span>
+        </div>
+        <div class="card-desc">위 JSON을 URL 인코딩한 버전</div>
+      </a>
+
       <a class="link-card" data-id="full_raw" href="intent://ukbanksmartbankweb?{&quot;menuid&quot;:&quot;PBKOFR000600&quot;,&quot;phashid&quot;:&quot;param=ZGxUdFA4Ym95a1pEaU5EN3Z2Vm4wUVlIK3VYMXhjUDFxRzJmejBDMU5sRkl1VklxNk0wWExwcE9vM0ZaNXF3dDBGZWFWd0poQmRBWlEzRjFBeGpOOXhVR3Nlajd1b3o2QmVtSVJ4MFp5MlFBdmxobCtZSEQrbkpaOXFOWXRrbWU&amp;EXCT_CASE=AOS_REFERER_URL_APPEND_PRVT&quot;}#Intent;scheme=ukbanksmartbankweb;package=com.kbankwith.smartbank;end">
         <div class="card-top">
           <span class="card-name">추천인 포함 직링 (공식 JS 그대로 raw JSON)</span>
