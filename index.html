@@ -2053,7 +2053,7 @@
     var MIGRATE17_ID = 'c_lottecard_1dding';
     var MIGRATE17_NAME = '롯데카드 1일 1띵';
     var MIGRATE17_CAT = '출석체크';
-    var MIGRATE17_URL = 'https://ltcard.kr/1vYd9gv';
+    var MIGRATE17_URL = 'intent://?af_ad=ds_test4&af_android_url=https%3A%2F%2Flocashop.lottecard.co.kr%2Fevent%2Fdetail%3FevtNo%3D11600&af_channel=ds_test3&af_deeplink=true&af_dp=lotteappcard%3A%2F%2F&af_ios_url=https%3A%2F%2Flocashop.lottecard.co.kr%2Fevent%2Fdetail%3FevtNo%3D11600&af_xp=custom&campaign=%2Fcommon%2Fapplink&deep_link_value=https%3A%2F%2Flottecard.onelink.me%2Floca%2Finternal%3Furl%3Dhttps%3A%2F%2Flocashop.lottecard.co.kr%2Fevent%2Fdetail%3FevtNo%3D11600&media_source=ol_locashop#Intent;scheme=lotteappcard;package=com.lcacApp;end';
     if (!localStorage.getItem(MIGRATE17_FLAG)) {
       try {
         var isOneDding17 = function(it) {
@@ -2162,6 +2162,57 @@
       }
       localStorage.setItem(MIGRATE17_FLAG, '1');
     }
+
+    // v18: 롯데카드 1일 1띵 링크를 공식 Android intent 직링(com.lcacApp, evtNo=11600)으로 교체한다.
+    // 예전 링크(ltcard.kr/1vYd9gv·locashop.lottecard.co.kr)를 쓰던 기기만 교체하고,
+    // 다른 앱·다른 필드·사용자가 직접 바꾼 주소는 보존한다.
+    var MIGRATE18_FLAG = '__standalone_seeded_20261222_v18';
+    var MIGRATE18_ID = 'c_lottecard_1dding';
+    var MIGRATE18_URL = 'intent://?af_ad=ds_test4&af_android_url=https%3A%2F%2Flocashop.lottecard.co.kr%2Fevent%2Fdetail%3FevtNo%3D11600&af_channel=ds_test3&af_deeplink=true&af_dp=lotteappcard%3A%2F%2F&af_ios_url=https%3A%2F%2Flocashop.lottecard.co.kr%2Fevent%2Fdetail%3FevtNo%3D11600&af_xp=custom&campaign=%2Fcommon%2Fapplink&deep_link_value=https%3A%2F%2Flottecard.onelink.me%2Floca%2Finternal%3Furl%3Dhttps%3A%2F%2Flocashop.lottecard.co.kr%2Fevent%2Fdetail%3FevtNo%3D11600&media_source=ol_locashop#Intent;scheme=lotteappcard;package=com.lcacApp;end';
+    if (!localStorage.getItem(MIGRATE18_FLAG)) {
+      try {
+        var isOldOneDding18 = function(u) {
+          if (typeof u !== 'string' || u === MIGRATE18_URL) return false;
+          return u.indexOf('ltcard.kr/1vYd9gv') !== -1 || u.indexOf('locashop.lottecard.co.kr') !== -1;
+        };
+        ['override_app:' + MIGRATE18_ID, 'custom_app:' + MIGRATE18_ID].forEach(function(key) {
+          var raw18 = localStorage.getItem(key);
+          if (!raw18) return;
+          try {
+            var obj18 = JSON.parse(raw18);
+            if (obj18 && typeof obj18.url === 'string' && isOldOneDding18(obj18.url)) {
+              obj18.url = MIGRATE18_URL;
+              localStorage.setItem(key, JSON.stringify(obj18));
+            }
+          } catch (e18a) {}
+        });
+        var rawApps18 = localStorage.getItem('apps');
+        if (rawApps18 !== null) {
+          try {
+            var parsedApps18 = JSON.parse(rawApps18);
+            if (Array.isArray(parsedApps18)) {
+              var changed18 = false;
+              for (var i18 = 0; i18 < parsedApps18.length; i18++) {
+                var it18 = parsedApps18[i18];
+                if (!it18 || typeof it18 !== 'object') continue;
+                var url18 = typeof it18.url === 'string' ? it18.url : '';
+                if (url18 === MIGRATE18_URL) continue;
+                if (it18.id === MIGRATE18_ID ||
+                    url18.indexOf('ltcard.kr/1vYd9gv') !== -1 ||
+                    url18.indexOf('evtNo=11600') !== -1) {
+                  it18.url = MIGRATE18_URL;
+                  changed18 = true;
+                }
+              }
+              if (changed18) localStorage.setItem('apps', JSON.stringify(parsedApps18));
+            }
+          } catch (e18b) {}
+        }
+      } catch (e) {
+        console.error('OneDding v18 migration error:', e);
+      }
+      localStorage.setItem(MIGRATE18_FLAG, '1');
+    }
   } catch (e) {
     console.error('Seed error:', e);
   }
@@ -2246,7 +2297,7 @@
           <a class="seq-open-btn" data-seq-id="apti" href="intent://aptip.app?link=https%3A%2F%2Fazweb.apti.co.kr%2Fv2f%2Fcash%2Fcash_save#Intent;scheme=aptip;package=aptip.app;end">열기 ↗</a>
           <a class="seq-open-btn" data-seq-id="c_honeydeal" href="intent://benefits#Intent;scheme=honeydeal;package=com.sortSelect.honeyDealApp;end">열기 ↗</a>
           <a class="seq-open-btn" data-seq-id="c_sfmi_ganpyesin" href="https://ganpyesin.sfmi.co.kr/">열기 ↗</a>
-          <a class="seq-open-btn" data-seq-id="c_lottecard_1dding" href="https://ltcard.kr/1vYd9gv">열기 ↗</a>
+          <a class="seq-open-btn" data-seq-id="c_lottecard_1dding" href="intent://?af_ad=ds_test4&amp;af_android_url=https%3A%2F%2Flocashop.lottecard.co.kr%2Fevent%2Fdetail%3FevtNo%3D11600&amp;af_channel=ds_test3&amp;af_deeplink=true&amp;af_dp=lotteappcard%3A%2F%2F&amp;af_ios_url=https%3A%2F%2Flocashop.lottecard.co.kr%2Fevent%2Fdetail%3FevtNo%3D11600&amp;af_xp=custom&amp;campaign=%2Fcommon%2Fapplink&amp;deep_link_value=https%3A%2F%2Flottecard.onelink.me%2Floca%2Finternal%3Furl%3Dhttps%3A%2F%2Flocashop.lottecard.co.kr%2Fevent%2Fdetail%3FevtNo%3D11600&amp;media_source=ol_locashop#Intent;scheme=lotteappcard;package=com.lcacApp;end">열기 ↗</a>
         </div>
         <div class="seq-square-overlay">
           <div class="seq-meta" id="seqMeta">1/1</div>
@@ -2832,7 +2883,7 @@
         </div>
         <div class="card-meta">
           <span class="month-cnt">이달 0일</span>
-          <a class="open-link" href="https://ltcard.kr/1vYd9gv">열기 ↗</a>
+          <a class="open-link" href="intent://?af_ad=ds_test4&amp;af_android_url=https%3A%2F%2Flocashop.lottecard.co.kr%2Fevent%2Fdetail%3FevtNo%3D11600&amp;af_channel=ds_test3&amp;af_deeplink=true&amp;af_dp=lotteappcard%3A%2F%2F&amp;af_ios_url=https%3A%2F%2Flocashop.lottecard.co.kr%2Fevent%2Fdetail%3FevtNo%3D11600&amp;af_xp=custom&amp;campaign=%2Fcommon%2Fapplink&amp;deep_link_value=https%3A%2F%2Flottecard.onelink.me%2Floca%2Finternal%3Furl%3Dhttps%3A%2F%2Flocashop.lottecard.co.kr%2Fevent%2Fdetail%3FevtNo%3D11600&amp;media_source=ol_locashop#Intent;scheme=lotteappcard;package=com.lcacApp;end">열기 ↗</a>
         </div>
         <svg class="stamp" viewBox="0 0 40 40" fill="none">
           <circle cx="20" cy="20" r="17" stroke="currentColor" stroke-width="2.5" stroke-dasharray="3 2"/>
@@ -3022,7 +3073,7 @@
       { id: 'apti', name: '아파트아이', cat: '출석체크', url: 'intent://aptip.app?link=https%3A%2F%2Fazweb.apti.co.kr%2Fv2f%2Fcash%2Fcash_save#Intent;scheme=aptip;package=aptip.app;end' },
       { id: 'c_honeydeal', name: '꿀딜', cat: '출석체크', url: 'intent://benefits#Intent;scheme=honeydeal;package=com.sortSelect.honeyDealApp;end' },
       { id: 'c_sfmi_ganpyesin', name: '삼성화재 간폐신', cat: '이벤트', url: 'https://ganpyesin.sfmi.co.kr/', expiresAt: '2026-12-31' },
-      { id: 'c_lottecard_1dding', name: '롯데카드 1일 1띵', cat: '출석체크', url: 'https://ltcard.kr/1vYd9gv' }
+      { id: 'c_lottecard_1dding', name: '롯데카드 1일 1띵', cat: '출석체크', url: 'intent://?af_ad=ds_test4&af_android_url=https%3A%2F%2Flocashop.lottecard.co.kr%2Fevent%2Fdetail%3FevtNo%3D11600&af_channel=ds_test3&af_deeplink=true&af_dp=lotteappcard%3A%2F%2F&af_ios_url=https%3A%2F%2Flocashop.lottecard.co.kr%2Fevent%2Fdetail%3FevtNo%3D11600&af_xp=custom&campaign=%2Fcommon%2Fapplink&deep_link_value=https%3A%2F%2Flottecard.onelink.me%2Floca%2Finternal%3Furl%3Dhttps%3A%2F%2Flocashop.lottecard.co.kr%2Fevent%2Fdetail%3FevtNo%3D11600&media_source=ol_locashop#Intent;scheme=lotteappcard;package=com.lcacApp;end' }
     ];
 
     function getCategories() {
