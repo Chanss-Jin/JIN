@@ -2932,7 +2932,7 @@
       <div class="steps-alarm-row">
         <label class="steps-alarm-left" for="stepsAlarmTime">
           <span>🔔 밤 알림</span>
-          <input type="time" class="steps-alarm-input" id="stepsAlarmTime" value="21:30" />
+          <input type="time" class="steps-alarm-input" id="stepsAlarmTime" value="22:00" />
         </label>
         <a class="steps-sync-link" id="stepsSyncLink" href="prompt:출석체크 보드의 걸음수 밤 알림 시간 변경 반영해 줘.">알림 시간 반영 ↗</a>
         <button type="button" class="steps-test-btn" id="stepsTestNotifBtn">🔔 알림 테스트</button>
@@ -4727,9 +4727,9 @@
       if (monthEl) monthEl.textContent = '이달 ' + mCnt + '일';
 
       const timeInput = document.getElementById('stepsAlarmTime');
-      const savedTime = localStorage.getItem('steps_alarm_time') || '21:30';
+      const savedTime = localStorage.getItem('steps_alarm_time') || '22:00';
       if (timeInput && timeInput.value !== savedTime) timeInput.value = savedTime;
-      const appliedTime = localStorage.getItem('steps_alarm_applied') || '21:30';
+      const appliedTime = localStorage.getItem('steps_alarm_applied') || '22:00';
       const syncLink = document.getElementById('stepsSyncLink');
       if (syncLink) {
         const changed = savedTime !== appliedTime;
@@ -4774,7 +4774,7 @@
     const stepsAlarmInput = document.getElementById('stepsAlarmTime');
     if (stepsAlarmInput) {
       stepsAlarmInput.addEventListener('change', () => {
-        const val = stepsAlarmInput.value || '21:30';
+        const val = stepsAlarmInput.value || '22:00';
         localStorage.setItem('steps_alarm_time', val);
         renderStepsCard();
         showToast('시간 바꿨어요 — 오른쪽 반영 버튼을 눌러 주세요');
