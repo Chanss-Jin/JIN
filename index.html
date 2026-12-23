@@ -3363,7 +3363,36 @@
     // 새로 연 화면에 이전 세션의 relay_last_app_id만 남아 있을 때 잘못 도장 찍지 않도록 구분한다.
     let relayArmedByClick = false;
     let relaySawHidden = false;
+    // 마지막으로 외부 앱을 연 시각. 앱을 연 직후 잠깐 올라오는 focus/visibilitychange로
+    // 방금 연 앱을 방문도 하기 전에 건너뛰지 않도록 유예 시간을 재는 데 쓴다.
+    let relayOpenedAt = 0;
     let relayResumeCheckTimer = null;
+    const RELAY_LAUNCH_SETTLE_MS = 1200;
+
+    function hasAndroidRelayBridge() {
+      return !!(window.AndroidBridge && typeof window.AndroidBridge.openExternalUrl === 'function');
+    }
+
+    function resetRelayResumeState() {
+      relaySawHidden = false;
+      relayArmedByClick = false;
+      relayOpenedAt = 0;
+    }
+
+    function isRelayLaunchJustStarted() {
+      return relayOpenedAt > 0 && (Date.now() - relayOpenedAt) < RELAY_LAUNCH_SETTLE_MS;
+    }
+
+    // 외부 앱을 여는 순간, 이전 앱에서 남은 복귀 신호를 모두 지우고 새 실행을 기록한다.
+    // Android 앱에서는 MainActivity.onResume → __onAndroidRelayResume이 복귀를 알려주므로
+    // focus/visibilitychange 보조 트리거를 무장하지 않는다(런치 직후 오탐 방지).
+    // 웹/PWA에는 네이티브 콜백이 없어서, visibilitychange가 오지 않는 환경을 위해
+    // 클릭으로 보조 트리거를 무장하되 런치 직후 유예 시간으로 즉시 건너뛰기를 막는다.
+    function markRelayOpened() {
+      relaySawHidden = false;
+      relayOpenedAt = Date.now();
+      relayArmedByClick = !hasAndroidRelayBridge();
+    }
 
     function isRelayOn() {
       return localStorage.getItem('relay_mode') === '1';
@@ -3410,7 +3439,12 @@
         clearTimeout(relayTimer);
         relayTimer = null;
       }
+      if (relayResumeCheckTimer) {
+        clearTimeout(relayResumeCheckTimer);
+        relayResumeCheckTimer = null;
+      }
       relayNextApp = null;
+      resetRelayResumeState();
       hideRelayBanner();
     }
 
@@ -3466,6 +3500,7 @@
         relayNextApp = null;
         if (!target) return;
         setRelayLastApp(target.id);
+        markRelayOpened();
         openUrlViaLink(target.url);
         hideRelayBanner();
       }, 650);
@@ -3482,6 +3517,8 @@
       // 방금 열었던 앱을 오늘 도장 처리한다.
       localStorage.setItem(`stamp:${todayStr}:${lastId}`, '1');
       setRelayLastApp(null);
+      // 이번 복귀 처리는 끝났으니 이전 앱에서 남은 복귀 신호를 모두 지운다.
+      resetRelayResumeState();
 
       const nextApp = getRelayNextApp();
       if (!nextApp) {
@@ -3500,7 +3537,16 @@
     };
 
     function canAutoRelayResume() {
-      return relayArmedByClick || relaySawHidden;
+      // 앱을 연 직후 유예 시간 안에 튀는 이벤트로는 절대 복귀 처리하지 않는다.
+      if (isRelayLaunchJustStarted()) return false;
+      if (hasAndroidRelayBridge()) {
+        // Android 앱에서는 MainActivity.onResume → __onAndroidRelayResume이 정식 복귀 신호다.
+        // 보조 트리거는 이번 실행 뒤 실제로 hidden을 본 경우에만 허용한다.
+        return relaySawHidden === true;
+      }
+      // 웹/PWA: visibilitychange가 오지 않는 환경을 위해 클릭으로 무장된 focus도 허용한다.
+      // hidden을 보지 않았고 클릭 무장도 없으면 아무것도 하지 않는다.
+      return relaySawHidden === true || relayArmedByClick === true;
     }
 
     function scheduleRelayResumeCheck() {
@@ -3514,10 +3560,13 @@
     // Android onResume 콜백이 오지 않거나 늦게 오는 경우(웹/PWA, WebView 타이밍 경합)를 위한 보조 트리거.
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'hidden') {
-        relaySawHidden = true;
+        // 이번 화면에서 외부 앱을 연 뒤 실제로 숨겨졌을 때만 복귀 신호로 인정한다.
+        if (isRelayOn() && relayLastAppId && relayOpenedAt > 0) relaySawHidden = true;
         return;
       }
-      if (document.visibilityState === 'visible' && canAutoRelayResume()) {
+      // visible은 이번 실행 뒤 hidden을 실제로 본 경우에만, 런치 직후가 아닐 때만 건다.
+      if (document.visibilityState === 'visible' && relaySawHidden === true) {
+        if (isRelayLaunchJustStarted()) return;
         scheduleRelayResumeCheck();
       }
     });
@@ -3530,6 +3579,7 @@
       if (isRelayOn()) {
         stopRelay(false);
       } else {
+        cancelRelayPending();
         setRelayLastApp(null);
         setRelayMode(true);
         showToast('⚡ 릴레이 모드 ON — 앱을 열고 돌아오면 다음 앱으로 넘어가요');
@@ -3553,8 +3603,8 @@
       if (cardLink) {
         const card = cardLink.closest('.card[data-id]');
         if (card && card.dataset && card.dataset.id) {
-          relayArmedByClick = true;
           setRelayLastApp(card.dataset.id);
+          markRelayOpened();
         }
         return;
       }
@@ -3564,8 +3614,8 @@
         if (Date.now() < suppressSeqClickUntil) return;
         const seqId = seqLink.dataset ? seqLink.dataset.seqId : seqLink.getAttribute('data-seq-id');
         if (seqId) {
-          relayArmedByClick = true;
           setRelayLastApp(seqId);
+          markRelayOpened();
         }
       }
     }
