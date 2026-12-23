@@ -1288,6 +1288,18 @@
       color: #fff;
       box-shadow: 0 4px 14px rgba(245, 158, 11, 0.45);
     }
+    /* ✏️ 피클 열기: 수정 요청 글은 사용자가 피클 채팅창에 직접 적도록 피클 앱만 연다.
+       (open-link / seq-open-btn 클래스를 쓰지 않으므로 릴레이 기록·도장과 무관) */
+    a.seq-pickle-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      text-decoration: none;
+      line-height: 1;
+      background: var(--accent-soft);
+      border-color: rgba(224, 79, 51, 0.35);
+      color: var(--accent);
+    }
     .seq-square {
       position: relative;
       width: 92px;
@@ -2251,6 +2263,7 @@
     <div class="seq-bar" id="seqBar">
       <div class="seq-sub-row">
         <button type="button" class="seq-sub-btn seq-relay-btn" id="relayToggleBtn" aria-pressed="false">⚡ 릴레이 OFF</button>
+        <a class="seq-sub-btn seq-pickle-btn" id="openPickleBtn" title="피클 앱 열기" aria-label="피클 앱 열기" href="intent://#Intent;package=com.pickle.client;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;end">✏️ 피클 열기</a>
       </div>
       <div class="seq-sub-row">
         <button type="button" class="seq-sub-btn" id="seqSkipBtn">건너뛰기</button>
@@ -3367,16 +3380,33 @@
     // 방금 연 앱을 방문도 하기 전에 건너뛰지 않도록 유예 시간을 재는 데 쓴다.
     let relayOpenedAt = 0;
     let relayResumeCheckTimer = null;
-    const RELAY_LAUNCH_SETTLE_MS = 1200;
+    // 앱을 연 직후 도착하는 짧은 복귀 신호를 무시하는 유예 시간.
+    // 이전 앱의 onResume 150ms 지연 콜백, 튀는 onResume/focus, 직후 focus/visibilitychange가
+    // 방금 연 앱을 방문도 하기 전에 건너뛰지 않도록 한다.
+    // 1.5초 이상 지나서 돌아온 정상 복귀는 hidden 여부와 상관없이 절대 막지 않는다.
+    const RELAY_LAUNCH_SETTLE_MS = 1500;
+    // 같은 탭에서 pointerdown·click이 연달아 들어와도 복귀 상태를 두 번 밀지 않도록 기록.
+    let relayLastClickMarkId = null;
+    let relayLastClickMarkAt = 0;
+    const RELAY_CLICK_MARK_DEDUPE_MS = 1000;
 
     function hasAndroidRelayBridge() {
       return !!(window.AndroidBridge && typeof window.AndroidBridge.openExternalUrl === 'function');
+    }
+
+    function clearRelayResumeCheckTimer() {
+      if (relayResumeCheckTimer) {
+        clearTimeout(relayResumeCheckTimer);
+        relayResumeCheckTimer = null;
+      }
     }
 
     function resetRelayResumeState() {
       relaySawHidden = false;
       relayArmedByClick = false;
       relayOpenedAt = 0;
+      relayLastClickMarkId = null;
+      relayLastClickMarkAt = 0;
     }
 
     function isRelayLaunchJustStarted() {
@@ -3389,6 +3419,8 @@
     // 웹/PWA에는 네이티브 콜백이 없어서, visibilitychange가 오지 않는 환경을 위해
     // 클릭으로 보조 트리거를 무장하되 런치 직후 유예 시간으로 즉시 건너뛰기를 막는다.
     function markRelayOpened() {
+      // 이전 복귀에서 걸려 있던 150ms 체크가 새 앱을 연 뒤에 실행되지 않도록 여기서 취소한다.
+      clearRelayResumeCheckTimer();
       relaySawHidden = false;
       relayOpenedAt = Date.now();
       relayArmedByClick = !hasAndroidRelayBridge();
@@ -3439,10 +3471,7 @@
         clearTimeout(relayTimer);
         relayTimer = null;
       }
-      if (relayResumeCheckTimer) {
-        clearTimeout(relayResumeCheckTimer);
-        relayResumeCheckTimer = null;
-      }
+      clearRelayResumeCheckTimer();
       relayNextApp = null;
       resetRelayResumeState();
       hideRelayBanner();
@@ -3499,6 +3528,7 @@
         const target = relayNextApp;
         relayNextApp = null;
         if (!target) return;
+        // 다음 앱을 여는 순간의 시각(relayOpenedAt)을 새로 기록하고, 남아 있던 복귀 체크 타이머를 취소한다.
         setRelayLastApp(target.id);
         markRelayOpened();
         openUrlViaLink(target.url);
@@ -3508,12 +3538,17 @@
 
     function handleRelayResume() {
       if (!isRelayOn()) return;
+      // 앱을 연 직후 유예 시간 안에 도착한 복귀 신호는 무시한다.
+      // 어느 복귀 경로(네이티브 콜백/visibilitychange/focus)로 들어와도 여기서 막힌다.
+      if (isRelayLaunchJustStarted()) return;
       // onResume 콜백(__onAndroidRelayResume)과 visibilitychange/focus가 함께 불려도
       // 이미 다음 앱 예약이 걸려 있으면 다시 처리하지 않는다(중복 도장·중복 열기 방지).
       if (relayTimer || relayNextApp) return;
       const lastId = relayLastAppId || localStorage.getItem('relay_last_app_id') || '';
       if (!lastId) return;
 
+      // 이 복귀를 처리하는 순간 남아 있던 복귀 체크 타이머도 함께 정리한다.
+      clearRelayResumeCheckTimer();
       // 방금 열었던 앱을 오늘 도장 처리한다.
       localStorage.setItem(`stamp:${todayStr}:${lastId}`, '1');
       setRelayLastApp(null);
@@ -3532,8 +3567,16 @@
       scheduleRelayOpen(nextApp);
     }
 
+    // Android MainActivity.onResume → 150ms 뒤 호출되는 정식 복귀 콜백.
+    // 앱을 연 직후(유예 시간 안)에 도착한 콜백은 이전 앱의 지연 콜백이거나 튀는 onResume이므로
+    // 무조건 무시한다. hidden(visibilitychange)을 보지 못한 기기에서도 유예 시간이 지난 뒤의
+    // 복귀는 이 콜백만으로 처리되므로, 정상 복귀가 막히지 않는다.
     window.__onAndroidRelayResume = function() {
-      try { handleRelayResume(); } catch (_) {}
+      try {
+        if (!isRelayOn()) return;
+        if (isRelayLaunchJustStarted()) return;
+        handleRelayResume();
+      } catch (_) {}
     };
 
     function canAutoRelayResume() {
@@ -3550,7 +3593,7 @@
     }
 
     function scheduleRelayResumeCheck() {
-      if (relayResumeCheckTimer) clearTimeout(relayResumeCheckTimer);
+      clearRelayResumeCheckTimer();
       relayResumeCheckTimer = setTimeout(() => {
         relayResumeCheckTimer = null;
         try { handleRelayResume(); } catch (_) {}
@@ -3593,6 +3636,18 @@
     // 카드의 '열기 ↗'나 '순서대로 열기' 버튼을 누르는 순간, 캡처 단계(pointerdown/click)에서
     // 어떤 앱을 열었는지 즉시 기록한다. 버블 단계 click만 기다리면 Android WebView가
     // <a href> 이동을 먼저 가로챌 때 기록을 놓칠 수 있다.
+    // 한 번의 탭에서 pointerdown과 click이 둘 다 recordRelayClick을 부르므로,
+    // 같은 앱을 연달아 기록할 때는 무시해 relayOpenedAt(유예 기준 시각)이 뒤로 밀리지 않게 한다.
+    function markRelayClickApp(id) {
+      if (!id) return;
+      const now = Date.now();
+      if (relayLastClickMarkId === id && (now - relayLastClickMarkAt) < RELAY_CLICK_MARK_DEDUPE_MS) return;
+      relayLastClickMarkId = id;
+      relayLastClickMarkAt = now;
+      setRelayLastApp(id);
+      markRelayOpened();
+    }
+
     function recordRelayClick(e) {
       if (!isRelayOn()) return;
       if (e.type === 'pointerdown' && typeof e.button === 'number' && e.button !== 0) return;
@@ -3603,8 +3658,7 @@
       if (cardLink) {
         const card = cardLink.closest('.card[data-id]');
         if (card && card.dataset && card.dataset.id) {
-          setRelayLastApp(card.dataset.id);
-          markRelayOpened();
+          markRelayClickApp(card.dataset.id);
         }
         return;
       }
@@ -3614,8 +3668,7 @@
         if (Date.now() < suppressSeqClickUntil) return;
         const seqId = seqLink.dataset ? seqLink.dataset.seqId : seqLink.getAttribute('data-seq-id');
         if (seqId) {
-          setRelayLastApp(seqId);
-          markRelayOpened();
+          markRelayClickApp(seqId);
         }
       }
     }
