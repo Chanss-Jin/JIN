@@ -276,8 +276,7 @@ class MainActivity : Activity() {
         // 외부 http/https 링크(앱링크 브릿지, onelink.me, deepLinkGate 등)는 기본 브라우저/앱으로 넘긴다.
         if (scheme == "http" || scheme == "https") {
             try {
-                startActivity(Intent(Intent.ACTION_VIEW, uri))
-                launchedExternalApp = true
+                startExternalActivity(Intent(Intent.ACTION_VIEW, uri))
             } catch (e: Exception) {
                 toast(getString(R.string.no_app_to_open))
             }
@@ -292,12 +291,10 @@ class MainActivity : Activity() {
 
         // 커스텀 스킴(monimoapp://, bslink://, seoulhealthcare://, tel:, sms:, mailto: 등)
         try {
-            startActivity(Intent(Intent.ACTION_VIEW, uri).addCategory(Intent.CATEGORY_BROWSABLE))
-            launchedExternalApp = true
+            startExternalActivity(Intent(Intent.ACTION_VIEW, uri).addCategory(Intent.CATEGORY_BROWSABLE))
         } catch (e: ActivityNotFoundException) {
             try {
-                startActivity(Intent(Intent.ACTION_VIEW, uri))
-                launchedExternalApp = true
+                startExternalActivity(Intent(Intent.ACTION_VIEW, uri))
             } catch (e2: Exception) {
                 toast(getString(R.string.no_app_to_open))
             }
@@ -305,6 +302,17 @@ class MainActivity : Activity() {
             toast(getString(R.string.no_app_to_open))
         }
         return true
+    }
+
+    /**
+     * 외부 앱/브라우저/스토어로 인텐트를 넘긴다.
+     * FLAG_ACTIVITY_NEW_TASK를 붙여 외부 앱이 DailyCheck 태스크 스택 위에 덮이지 않고
+     * 별도 태스크로 열리게 한다(최근 앱 화면에서 DailyCheck와 분리됨).
+     */
+    private fun startExternalActivity(intent: Intent) {
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        startActivity(intent)
+        launchedExternalApp = true
     }
 
     private fun handleIntentUri(url: String) {
@@ -320,8 +328,7 @@ class MainActivity : Activity() {
         intent.selector = null
 
         try {
-            startActivity(intent)
-            launchedExternalApp = true
+            startExternalActivity(intent)
             return
         } catch (e: ActivityNotFoundException) {
             // 설치된 앱이 없으면 아래 fallback으로 이어간다.
@@ -333,8 +340,7 @@ class MainActivity : Activity() {
         val fallbackUrl = intent.getStringExtra("browser_fallback_url")
         if (!fallbackUrl.isNullOrBlank()) {
             try {
-                startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(fallbackUrl)))
-                launchedExternalApp = true
+                startExternalActivity(Intent(Intent.ACTION_VIEW, Uri.parse(fallbackUrl)))
                 return
             } catch (e: Exception) {
                 // 다음 fallback 시도
@@ -348,9 +354,7 @@ class MainActivity : Activity() {
             try {
                 val launchIntent = packageManager.getLaunchIntentForPackage(pkg)
                 if (launchIntent != null) {
-                    launchIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                    startActivity(launchIntent)
-                    launchedExternalApp = true
+                    startExternalActivity(launchIntent)
                     return
                 }
             } catch (e: Exception) {
@@ -361,18 +365,16 @@ class MainActivity : Activity() {
         // 3) Play 스토어 설치 페이지
         if (!pkg.isNullOrBlank()) {
             try {
-                startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=$pkg")))
-                launchedExternalApp = true
+                startExternalActivity(Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=$pkg")))
                 return
             } catch (e: Exception) {
                 try {
-                    startActivity(
+                    startExternalActivity(
                         Intent(
                             Intent.ACTION_VIEW,
                             Uri.parse("https://play.google.com/store/apps/details?id=$pkg")
                         )
                     )
-                    launchedExternalApp = true
                     return
                 } catch (e2: Exception) {
                     // 아래 토스트로 안내
