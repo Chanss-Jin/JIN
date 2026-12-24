@@ -3385,6 +3385,17 @@
     // 방금 연 앱을 방문도 하기 전에 건너뛰지 않도록 한다.
     // 1.5초 이상 지나서 돌아온 정상 복귀는 hidden 여부와 상관없이 절대 막지 않는다.
     const RELAY_LAUNCH_SETTLE_MS = 1500;
+    // 다음 앱 자동 열기 대기 시간(ms). 기본은 650ms, 앱별 예외는 RELAY_OPEN_DELAY_BY_ID로 지정한다.
+    // 꿀딜은 650ms로 너무 짧아 간헐적으로 앱이 안 열리고 넘어가는 일이 있어 1.5초로 여유를 둔다.
+    const RELAY_OPEN_DELAY_MS = 650;
+    const RELAY_OPEN_DELAY_BY_ID = { c_honeydeal: 1500 };
+    function getRelayOpenDelayMs(app) {
+      const custom = app ? RELAY_OPEN_DELAY_BY_ID[app.id] : null;
+      return (typeof custom === 'number' && custom > 0) ? custom : RELAY_OPEN_DELAY_MS;
+    }
+    function formatRelayOpenDelayLabel(ms) {
+      return ms === RELAY_OPEN_DELAY_MS ? '0.6초' : `${(ms / 1000).toFixed(1)}초`;
+    }
     // 같은 탭에서 pointerdown·click이 연달아 들어와도 복귀 상태를 두 번 밀지 않도록 기록.
     let relayLastClickMarkId = null;
     let relayLastClickMarkAt = 0;
@@ -3514,9 +3525,10 @@
     function scheduleRelayOpen(nextApp) {
       cancelRelayPending();
       relayNextApp = nextApp;
+      const delayMs = getRelayOpenDelayMs(nextApp);
       const banner = document.getElementById('relayBanner');
       const text = document.getElementById('relayBannerText');
-      if (text) text.textContent = `⚡ 0.6초 뒤 '${nextApp.name}' 열림`;
+      if (text) text.textContent = `⚡ ${formatRelayOpenDelayLabel(delayMs)} 뒤 '${nextApp.name}' 열림`;
       if (banner) banner.classList.add('show');
       relayTimer = setTimeout(() => {
         relayTimer = null;
@@ -3533,7 +3545,7 @@
         markRelayOpened();
         openUrlViaLink(target.url);
         hideRelayBanner();
-      }, 650);
+      }, delayMs);
     }
 
     function handleRelayResume() {
