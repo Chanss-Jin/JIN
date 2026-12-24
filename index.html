@@ -3369,7 +3369,7 @@
       { id: 'c_1796629742449', name: 'SOL 처음크루', cat: '리워드·포인트', url: 'https://nsol.shinhan.com/link.html?pr_id=VU0001R0001F01&pid=GO0404S0001F01' },
       { id: 'c_1796629975724', name: 'SOL 12월', cat: '리워드·포인트', url: 'https://nsol.shinhan.com/link.html?pr_id=SP1301H0012F01&evntSeq=11318' },
       { id: 'c_1796630067997', name: '페이북 출첵', cat: '출석체크', url: 'intent://callWebView=CxUksFyjzB1jJAjCsazkOw%3D%3D%7C%7ClandingId%7CP0607PG001R#Intent;scheme=ispmobile;package=kvp.jjy.MispAndroid320;end' },
-      { id: 'c_1796634747875', name: '하나은행 출석체크', cat: '출석체크', url: 'intent://open?screenId=LFNB0102003003&query=%7B%22evntId%22%3A%2210300180%22%7D#Intent;scheme=hanabank-oqf;package=com.hanabank.oqf;end' },
+      { id: 'c_1796634747875', name: '하나은행 출석체크', cat: '출석체크', url: 'intent://open?screenId=LFNB0102003003&query=%7B%22evntId%22%3A%2210300180%22%7D#Intent;scheme=hanabank-oqf;package=com.hanabank.oqf;end', dekadMax: 3 },
       { id: 'c_1796634823986', name: 'SOL 밸런스게임', cat: '퀴즈·게임', url: 'intent://SP1326S0001F01?prdCode=NSPC00000319#Intent;scheme=shinhansol;package=com.shinhan.sbanking;end' },
       { id: 'c_1796634961762', name: 'H.point', cat: '리워드·포인트', url: 'intent://evntPtc?eventId=388513#Intent;scheme=hpoint;package=kr.co.hpoint.hdgm;end' },
       { id: 'c_1796635006198', name: '하나은행 OX', cat: '퀴즈·게임', url: 'intent://open?screenId=LFNB0102005001#Intent;scheme=hanabank-oqf;package=com.hanabank.oqf;end' },
@@ -3390,7 +3390,7 @@
       { id: 'c_honeydeal', name: '꿀딜', cat: '출석체크', url: 'intent://benefits#Intent;scheme=honeydeal;package=com.sortSelect.honeyDealApp;end' },
       { id: 'c_sfmi_ganpyesin', name: '삼성화재 간폐신', cat: '이벤트', url: 'https://ganpyesin.sfmi.co.kr/', expiresAt: '2026-12-31' },
       { id: 'c_lottecard_1dding', name: '롯데카드 1일 1띵', cat: '출석체크', url: 'intent://?af_ad=ds_test4&af_android_url=https%3A%2F%2Flocashop.lottecard.co.kr%2Fevent%2Fdetail%3FevtNo%3D11600&af_channel=ds_test3&af_deeplink=true&af_dp=lotteappcard%3A%2F%2F&af_ios_url=https%3A%2F%2Flocashop.lottecard.co.kr%2Fevent%2Fdetail%3FevtNo%3D11600&af_xp=custom&campaign=%2Fcommon%2Fapplink&deep_link_value=https%3A%2F%2Flottecard.onelink.me%2Floca%2Finternal%3Furl%3Dhttps%3A%2F%2Flocashop.lottecard.co.kr%2Fevent%2Fdetail%3FevtNo%3D11600&media_source=ol_locashop#Intent;scheme=lotteappcard;package=com.lcacApp;end' },
-      { id: 'c_lg_quiz', name: 'LG 알쓸엘잡 퀴즈', cat: '퀴즈·게임', url: 'intent://?af_deeplink=true&af_dp=onelink-emapp%3A%2F%2F&af_xp=custom&campaign=None&deep_link_value=%2Findex.html%3Fwv%3Dhttps%3A%2F%2Fevent.ext.membership.lge.co.kr%2Fquiz-2026-dec-w4&media_source=Custom-experience_21_Aug_2024&onelink_id=vF8T&shortlink=7bmtbibt&source_caller=ui#Intent;scheme=onelink-emapp;package=com.lge.lgemembership;end' },
+      { id: 'c_lg_quiz', name: 'LG 알쓸엘잡 퀴즈', cat: '퀴즈·게임', url: 'intent://?af_deeplink=true&af_dp=onelink-emapp%3A%2F%2F&af_xp=custom&campaign=None&deep_link_value=%2Findex.html%3Fwv%3Dhttps%3A%2F%2Fevent.ext.membership.lge.co.kr%2Fquiz-2026-dec-w4&media_source=Custom-experience_21_Aug_2024&onelink_id=vF8T&shortlink=7bmtbibt&source_caller=ui#Intent;scheme=onelink-emapp;package=com.lge.lgemembership;end', weeklyOnce: true },
       { id: 'c_cjone_roulette', name: 'CJ ONE 매일룰렛', cat: '출석체크', url: 'intent://webtoapp?action=M160006&evt_seq=20261130172500030206&apiver=3.0.0#Intent;scheme=cjonecard;package=kr.co.ivlog.mobile.app.cjonecard;end' },
       { id: 'c_lpoint_daily', name: 'L.POINT 출석체크', cat: '출석체크', url: 'intent://comm?type=webview&url=/app/benefit/LABA400300.do#Intent;scheme=lottemembers;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;package=com.lottemembers.android;end' }
     ];
@@ -3631,6 +3631,90 @@
       return getKstDateStr() > until;
     }
 
+    // 주 1회 앱(weeklyOnce: true): KST 기준 월~일 주간에 도장 기록이 하루라도 있으면
+    // 이번 주 완료로 보고 보드·릴레이·순서대로 열기·진행률에서 숨긴다.
+    // 다음 주 월요일 00:00 KST가 되면 그 주 범위가 바뀌어 자동으로 다시 보인다.
+    function getKstWeekRange(dateStr) {
+      const ds = String(dateStr || getKstDateStr()).slice(0, 10);
+      const p = ds.split('-').map(Number);
+      const base = Date.UTC(p[0], p[1] - 1, p[2]);
+      const dow = new Date(base).getUTCDay(); // 0=일, 1=월 ... 6=토
+      const offset = (dow + 6) % 7; // 월요일이면 0
+      const monday = base - offset * 86400000;
+      const fmt = ms => {
+        const d = new Date(ms);
+        return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}-${String(d.getUTCDate()).padStart(2, '0')}`;
+      };
+      return { start: fmt(monday), end: fmt(monday + 6 * 86400000) };
+    }
+
+    function isWeeklyOnceDone(id, dateStr) {
+      if (!id) return false;
+      const ds = String(dateStr || getKstDateStr()).slice(0, 10);
+      const p = ds.split('-').map(Number);
+      const base = Date.UTC(p[0], p[1] - 1, p[2]);
+      const dow = new Date(base).getUTCDay();
+      const monday = base - ((dow + 6) % 7) * 86400000;
+      for (let i = 0; i < 7; i++) {
+        const d = new Date(monday + i * 86400000);
+        const dayStr = `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}-${String(d.getUTCDate()).padStart(2, '0')}`;
+        if (localStorage.getItem(`stamp:${dayStr}:${id}`) === '1') return true;
+      }
+      return false;
+    }
+
+    function isWeeklyOnceHidden(app, dateStr) {
+      return !!(app && app.weeklyOnce && isWeeklyOnceDone(app.id, dateStr));
+    }
+
+    // 10일 구간 완료 숨김(dekadMax): KST 월별 1~10일 / 11~20일 / 21~말일 구간 안에
+    // 도장이 dekadMax개 이상이면 그 구간의 남은 날에는 숨긴다.
+    // 다음 구간 시작일(11일·21일·다음 달 1일) 00:00 KST가 되면 자동으로 다시 보인다.
+    function getKstDekadRange(dateStr) {
+      const ds = String(dateStr || getKstDateStr()).slice(0, 10);
+      const p = ds.split('-').map(Number);
+      const y = p[0];
+      const m = p[1];
+      const d = p[2];
+      const ym = `${y}-${String(m).padStart(2, '0')}`;
+      const daysInMonth = new Date(Date.UTC(y, m, 0)).getUTCDate();
+      const pad = n => String(n).padStart(2, '0');
+      if (d <= 10) return { start: `${ym}-01`, end: `${ym}-10`, nextDay: `${ym}-11` };
+      if (d <= 20) return { start: `${ym}-11`, end: `${ym}-20`, nextDay: `${ym}-21` };
+      return { start: `${ym}-21`, end: `${ym}-${pad(daysInMonth)}`, nextDay: '' };
+    }
+
+    function countStampsInRange(id, startDateStr, endDateStr) {
+      if (!id) return 0;
+      const sp = startDateStr.split('-').map(Number);
+      const ep = endDateStr.split('-').map(Number);
+      const startMs = Date.UTC(sp[0], sp[1] - 1, sp[2]);
+      const endMs = Date.UTC(ep[0], ep[1] - 1, ep[2]);
+      let cnt = 0;
+      for (let ms = startMs; ms <= endMs; ms += 86400000) {
+        const d = new Date(ms);
+        const dayStr = `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}-${String(d.getUTCDate()).padStart(2, '0')}`;
+        if (localStorage.getItem(`stamp:${dayStr}:${id}`) === '1') cnt++;
+      }
+      return cnt;
+    }
+
+    function isDekadComplete(id, dekadMax, dateStr) {
+      const max = Number(dekadMax);
+      if (!id || !(max > 0)) return false;
+      const range = getKstDekadRange(dateStr);
+      return countStampsInRange(id, range.start, range.end) >= max;
+    }
+
+    // 기간·주기 완료로 현재 숨겨야 하는 앱인지 한 곳에서 판정한다.
+    function isPeriodCompleteHidden(app, dateStr) {
+      if (!app) return false;
+      const ds = dateStr || getKstDateStr();
+      if (isWeeklyOnceHidden(app, ds)) return true;
+      if (app.dekadMax && isDekadComplete(app.id, app.dekadMax, ds)) return true;
+      return false;
+    }
+
     function getAllApps() {
       const defIds = new Set(DEFAULT_APPS.map(d => d.id));
       const extras = getCustomApps().filter(a => !defIds.has(a.id));
@@ -3640,11 +3724,18 @@
         .map(a => {
           const ov = localStorage.getItem(`override_app:${a.id}`);
           if (ov) {
-            try { return { ...a, ...JSON.parse(ov) }; } catch (_) {}
+            try {
+              const mergedApp = { ...a, ...JSON.parse(ov) };
+              // 기본 앱의 weeklyOnce·dekadMax는 사용자가 앱을 수정해 override가 생겨도 유지한다.
+              if (a.weeklyOnce) mergedApp.weeklyOnce = true;
+              if (a.dekadMax) mergedApp.dekadMax = a.dekadMax;
+              return mergedApp;
+            } catch (_) {}
           }
           return a;
         })
-        .filter(a => !isAppExpired(a));
+        .filter(a => !isAppExpired(a))
+        .filter(a => !isPeriodCompleteHidden(a));
     }
 
     function isDone(dateStr, id) {
@@ -5173,7 +5264,14 @@
     document.addEventListener('visibilitychange', () => {
       if (!document.hidden) syncStepsToAndroid();
     });
+    let lastKstDateForRender = getKstDateStr();
     setInterval(() => {
+      const kstDateNow = getKstDateStr();
+      if (kstDateNow !== lastKstDateForRender) {
+        lastKstDateForRender = kstDateNow;
+        render();
+        return;
+      }
       if (document.querySelector('.card.time-locked')) render();
     }, 30000);
   </script>
