@@ -842,6 +842,102 @@
       }
     }
 
+    /* 🙈 숨겨진 앱 확인·복귀 (직접 숨김·기간 만료·주 1회 완료·10일 구간 완료) */
+    .hidden-apps {
+      margin-top: 16px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 14px 16px;
+      box-shadow: var(--shadow);
+    }
+
+    .hidden-apps-toggle {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: none;
+      border: 0;
+      padding: 2px 0;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: inherit;
+      text-align: left;
+    }
+
+    .hidden-apps-list {
+      display: none;
+      margin-top: 12px;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 8px;
+    }
+
+    .hidden-apps.open .hidden-apps-list {
+      display: grid;
+    }
+
+    .hidden-app-row {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      min-width: 0;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: var(--bg);
+    }
+
+    .hidden-app-info {
+      min-width: 0;
+    }
+
+    .hidden-app-name {
+      font-size: 13.5px;
+      font-weight: 700;
+      overflow-wrap: anywhere;
+    }
+
+    .hidden-app-reason {
+      margin-top: 2px;
+      font-size: 11.5px;
+      color: var(--muted);
+      overflow-wrap: anywhere;
+    }
+
+    .hidden-app-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .hidden-app-link {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--accent);
+      text-decoration: none;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+    }
+
+    .hidden-app-btn {
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--accent);
+      background: var(--accent-soft);
+      color: var(--accent);
+      cursor: pointer;
+    }
+
     .time-badge {
       display: inline-block;
       margin-left: 5px;
@@ -3262,6 +3358,14 @@
       </div>
       <div class="cal-dots" id="calDots"></div>
     </section>
+
+    <section class="hidden-apps" id="hiddenAppsSection" style="display: none;">
+      <button type="button" class="hidden-apps-toggle" id="hiddenAppsToggle">
+        <span id="hiddenAppsTitle">🙈 숨겨진 앱 (0)</span>
+        <span id="hiddenAppsArrow">펼치기 ▾</span>
+      </button>
+      <div class="hidden-apps-list" id="hiddenAppsList"></div>
+    </section>
   </div>
 
   <div class="modal-backdrop" id="editModal">
@@ -3736,6 +3840,197 @@
         })
         .filter(a => !isAppExpired(a))
         .filter(a => !isPeriodCompleteHidden(a));
+    }
+
+    // ── 🙈 숨겨진 앱 확인·복귀 ──────────────────────────────────────────────
+    // getAllApps()(보드·릴레이·순서대로 열기·진행률)에는 섞지 않고,
+    // 숨겨진 이유(직접 숨김 / 기간 만료 / 주 1회 완료 / 10일 구간 완료)를
+    // 모아 보여 주는 별도 목록으로만 쓴다.
+    let hiddenAppsOpen = false;
+
+    function addDaysToDateStr(dateStr, days) {
+      const p = String(dateStr).slice(0, 10).split('-').map(Number);
+      const d = new Date(Date.UTC(p[0], p[1] - 1, p[2]) + days * 86400000);
+      return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}-${String(d.getUTCDate()).padStart(2, '0')}`;
+    }
+
+    function formatMmDd(dateStr) {
+      const s = String(dateStr || '').slice(0, 10);
+      return `${s.slice(5, 7)}/${s.slice(8, 10)}`;
+    }
+
+    function getKstDekadNextStart(dateStr) {
+      const ds = String(dateStr || getKstDateStr()).slice(0, 10);
+      const p = ds.split('-').map(Number);
+      const r = getKstDekadRange(ds);
+      if (r.nextDay) return r.nextDay;
+      const ny = p[1] === 12 ? p[0] + 1 : p[0];
+      const nm = p[1] === 12 ? 1 : p[1] + 1;
+      return `${ny}-${String(nm).padStart(2, '0')}-01`;
+    }
+
+    function getStampDaysInRange(id, startDateStr, endDateStr) {
+      const days = [];
+      if (!id) return days;
+      const sp = startDateStr.split('-').map(Number);
+      const ep = endDateStr.split('-').map(Number);
+      const startMs = Date.UTC(sp[0], sp[1] - 1, sp[2]);
+      const endMs = Date.UTC(ep[0], ep[1] - 1, ep[2]);
+      for (let ms = startMs; ms <= endMs; ms += 86400000) {
+        const d = new Date(ms);
+        const dayStr = `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}-${String(d.getUTCDate()).padStart(2, '0')}`;
+        if (localStorage.getItem(`stamp:${dayStr}:${id}`) === '1') days.push(dayStr);
+      }
+      return days;
+    }
+
+    // DEFAULT_APPS + 사용자 앱 병합(override_app 적용, weeklyOnce·dekadMax 유지) — getAllApps()와 같은 규칙.
+    function getMergedAppsForHiddenPanel() {
+      const defIds = new Set(DEFAULT_APPS.map(d => d.id));
+      const extras = getCustomApps().filter(a => !defIds.has(a.id));
+      return [...DEFAULT_APPS, ...extras].map(a => {
+        const ov = localStorage.getItem(`override_app:${a.id}`);
+        if (ov) {
+          try {
+            const mergedApp = { ...a, ...JSON.parse(ov) };
+            if (a.weeklyOnce) mergedApp.weeklyOnce = true;
+            if (a.dekadMax) mergedApp.dekadMax = a.dekadMax;
+            return mergedApp;
+          } catch (_) {}
+        }
+        return a;
+      });
+    }
+
+    function getHiddenAppsInfo(dateStr) {
+      const ds = String(dateStr || getKstDateStr()).slice(0, 10);
+      const rows = [];
+      getMergedAppsForHiddenPanel().forEach(app => {
+        if (localStorage.getItem(`hidden_app:${app.id}`) === '1') {
+          rows.push({ kind: 'manual', app, reason: '직접 숨김', stamps: [] });
+          return;
+        }
+        if (isAppExpired(app)) {
+          rows.push({ kind: 'expired', app, reason: `기간 종료 (${formatMmDd(app.expiresAt)} 마감)`, stamps: [] });
+          return;
+        }
+        if (isWeeklyOnceHidden(app, ds)) {
+          const wr = getKstWeekRange(ds);
+          const nextMon = addDaysToDateStr(wr.end, 1);
+          rows.push({
+            kind: 'weekly',
+            app,
+            reason: `주 1회 완료 · ${formatMmDd(nextMon)}(월) 복귀`,
+            stamps: getStampDaysInRange(app.id, wr.start, wr.end),
+          });
+          return;
+        }
+        if (app.dekadMax && isDekadComplete(app.id, app.dekadMax, ds)) {
+          const dr = getKstDekadRange(ds);
+          const nextStart = getKstDekadNextStart(ds);
+          rows.push({
+            kind: 'dekad',
+            app,
+            reason: `10일 ${app.dekadMax}회 완료 · ${formatMmDd(nextStart)} 복귀`,
+            stamps: getStampDaysInRange(app.id, dr.start, dr.end),
+          });
+        }
+      });
+      return rows;
+    }
+
+    function restoreHiddenApp(id, kind) {
+      if (!id) return false;
+      if (kind === 'manual') {
+        localStorage.removeItem(`hidden_app:${id}`);
+      } else if (kind === 'weekly') {
+        const wr = getKstWeekRange();
+        getStampDaysInRange(id, wr.start, wr.end).forEach(dayStr => {
+          localStorage.removeItem(`stamp:${dayStr}:${id}`);
+        });
+      } else if (kind === 'dekad') {
+        const dr = getKstDekadRange();
+        const days = getStampDaysInRange(id, dr.start, dr.end);
+        if (days.length) {
+          localStorage.removeItem(`stamp:${days[days.length - 1]}:${id}`);
+        }
+      } else {
+        return false;
+      }
+      render();
+      return true;
+    }
+
+    function renderHiddenApps() {
+      const section = document.getElementById('hiddenAppsSection');
+      if (!section) return;
+      const title = document.getElementById('hiddenAppsTitle');
+      const arrow = document.getElementById('hiddenAppsArrow');
+      const list = document.getElementById('hiddenAppsList');
+      const rows = getHiddenAppsInfo();
+
+      if (rows.length === 0) {
+        section.style.display = 'none';
+        section.classList.remove('open');
+        if (list) list.innerHTML = '';
+        return;
+      }
+
+      section.style.display = '';
+      section.classList.toggle('open', hiddenAppsOpen);
+      if (title) title.textContent = `🙈 숨겨진 앱 (${rows.length})`;
+      if (arrow) arrow.textContent = hiddenAppsOpen ? '접기 ▴' : '펼치기 ▾';
+      if (!list) return;
+      list.innerHTML = '';
+      rows.forEach(row => {
+        const app = row.app;
+        const el = document.createElement('div');
+        el.className = `hidden-app-row kind-${row.kind}`;
+        el.dataset.id = app.id;
+
+        const info = document.createElement('div');
+        info.className = 'hidden-app-info';
+        const nameEl = document.createElement('div');
+        nameEl.className = 'hidden-app-name';
+        nameEl.textContent = app.name;
+        const reasonEl = document.createElement('div');
+        reasonEl.className = 'hidden-app-reason';
+        const stampNote = row.stamps && row.stamps.length
+          ? ` · 도장 ${row.stamps.map(formatMmDd).join(', ')}`
+          : '';
+        reasonEl.textContent = row.reason + stampNote;
+        info.appendChild(nameEl);
+        info.appendChild(reasonEl);
+        el.appendChild(info);
+
+        const actions = document.createElement('div');
+        actions.className = 'hidden-app-actions';
+        if (app.url) {
+          const link = document.createElement('a');
+          // 릴레이 기록과 무관하도록 open-link / seq-open-btn 클래스를 쓰지 않는다.
+          link.className = 'hidden-app-link';
+          link.setAttribute('href', app.url);
+          link.textContent = '열기 ↗';
+          actions.appendChild(link);
+        }
+        if (row.kind === 'manual') {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'hidden-app-btn';
+          btn.textContent = '다시 표시';
+          btn.addEventListener('click', () => restoreHiddenApp(app.id, 'manual'));
+          actions.appendChild(btn);
+        } else if (row.kind === 'weekly' || row.kind === 'dekad') {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'hidden-app-btn';
+          btn.textContent = '복귀';
+          btn.addEventListener('click', () => restoreHiddenApp(app.id, row.kind));
+          actions.appendChild(btn);
+        }
+        el.appendChild(actions);
+        list.appendChild(el);
+      });
     }
 
     function isDone(dateStr, id) {
@@ -4279,6 +4574,7 @@
 
       renderSeqBar(apps);
       renderCalendar(apps);
+      renderHiddenApps();
     }
 
     function getSeqPassed() {
@@ -4751,6 +5047,14 @@
         const opened = weekendRestSection.classList.toggle('open');
         const arrow = document.getElementById('weekendRestArrow');
         if (arrow) arrow.textContent = opened ? '접기 ▴' : '펼치기 ▾';
+      });
+    }
+
+    const hiddenAppsToggleEl = document.getElementById('hiddenAppsToggle');
+    if (hiddenAppsToggleEl) {
+      hiddenAppsToggleEl.addEventListener('click', () => {
+        hiddenAppsOpen = !hiddenAppsOpen;
+        renderHiddenApps();
       });
     }
 
