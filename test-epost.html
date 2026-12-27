@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#f6f3ec" />
+  <meta name="robots" content="noindex" />
+  <title>우체국뱅킹 링크 테스트</title>
+  <style>
+    :root {
+      --bg: #f6f3ec;
+      --surface: #fffdf8;
+      --surface-2: #efeae0;
+      --ink: #1e1d1a;
+      --muted: #6f6a61;
+      --border: #e2dacb;
+      --accent: #e04f33;
+      --accent-soft: rgba(224, 79, 51, 0.12);
+      --shadow: 0 2px 10px rgba(30, 29, 26, 0.05);
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #151412;
+        --surface: #1f1d1a;
+        --surface-2: #2a2723;
+        --ink: #f3efe7;
+        --muted: #a69f94;
+        --border: #36322c;
+        --accent: #ff6b4a;
+        --accent-soft: rgba(255, 107, 74, 0.16);
+        --shadow: 0 2px 12px rgba(0, 0, 0, 0.35);
+      }
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      line-height: 1.45;
+      overflow-x: hidden;
+    }
+
+    .wrap {
+      max-width: 640px;
+      margin: 0 auto;
+      padding: 18px 16px calc(32px + env(safe-area-inset-bottom));
+    }
+
+    .hero {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 18px 18px 16px;
+      box-shadow: var(--shadow);
+      margin-bottom: 14px;
+    }
+
+    .title {
+      font-family: 'Jua', 'Pretendard', sans-serif;
+      font-size: 24px;
+      font-weight: 700;
+      margin: 0;
+      letter-spacing: -0.02em;
+    }
+
+    .subtitle {
+      margin: 6px 0 0;
+      font-size: 13px;
+      color: var(--muted);
+      word-break: keep-all;
+    }
+
+    .last-tapped {
+      margin-top: 12px;
+      display: none;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      border-radius: 12px;
+      padding: 9px 12px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .last-tapped.show {
+      display: flex;
+    }
+
+    .last-tapped code {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+    }
+
+    .list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .link-card {
+      display: block;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 18px 18px 15px;
+      box-shadow: var(--shadow);
+      text-decoration: none;
+      color: var(--ink);
+      transition: transform 0.08s ease, border-color 0.15s ease, background 0.15s ease;
+      max-width: 100%;
+    }
+
+    .link-card:active {
+      transform: scale(0.985);
+      border-color: var(--accent);
+      background: var(--surface-2);
+    }
+
+    .link-card.tapped {
+      border-color: var(--accent);
+    }
+
+    .card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .card-name {
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      word-break: keep-all;
+      min-width: 0;
+    }
+
+    .code-tag {
+      display: inline-block;
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--accent);
+      background: var(--accent-soft);
+      border-radius: 7px;
+      padding: 1px 7px;
+      margin-right: 4px;
+      vertical-align: 1px;
+    }
+
+    .card-arrow {
+      flex-shrink: 0;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--accent);
+      background: var(--accent-soft);
+      border-radius: 999px;
+      padding: 5px 11px;
+    }
+
+    .card-desc {
+      margin-top: 7px;
+      font-size: 13px;
+      color: var(--muted);
+      word-break: keep-all;
+    }
+
+    .guide {
+      margin-top: 16px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 16px 18px;
+      box-shadow: var(--shadow);
+    }
+
+    .guide-title {
+      margin: 0 0 8px;
+      font-size: 15px;
+      font-weight: 700;
+    }
+
+    .guide ol {
+      margin: 0;
+      padding-left: 20px;
+      font-size: 13px;
+      color: var(--muted);
+      word-break: keep-all;
+    }
+
+    .guide li {
+      margin: 4px 0;
+    }
+
+    .guide .note {
+      margin: 10px 0 0;
+      font-size: 12px;
+      color: var(--muted);
+      word-break: keep-all;
+    }
+
+    .foot {
+      margin-top: 16px;
+      text-align: center;
+      font-size: 12px;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="hero">
+      <h1 class="title">우체국뱅킹 링크 테스트</h1>
+      <p class="subtitle">버튼을 눌러 우체국(com.epost.psf.sdsi)이 열리고 최근 앱 목록에 남는지 확인해 주세요.</p>
+      <div class="last-tapped" id="lastTapped">
+        <span>방금 누름:</span>
+        <span id="lastTappedLabel"></span>
+        <code id="lastTappedId"></code>
+      </div>
+    </div>
+
+    <div class="list" id="list">
+      <a class="link-card" data-id="E1" href="intent://epost.link#Intent;scheme=com.epost.link://epost.link?starturl={&quot;sendData&quot;:%7B%22encType%22%3A%222%22%2C%22data%22%3A%22JTdCJTIyZG9tYWluJTIyJTNBJTIyaHR0cHMlM0ElMkYlMkZtLmVwb3N0YmFuay5nby5rciUyMiUyQyUyMnVybCUyMiUzQSUyMiUyRkVURVZETTAwQVMuZG8lMjIlMkMlMjJwYXJhbXMlMjIlM0ElN0IlMjJldmV0SWQlMjIlM0ElMjI2MjIlMjIlN0QlMkMlMjJtZXRob2QlMjIlM0ElMjJnZXQlMjIlMkMlMjJ0ZXN0JTIyJTNBJTdCJTdEJTdE%22%7D};package=com.epost.psf.sdsi;end">
+        <div class="card-top">
+          <span class="card-name"><span class="code-tag">E1</span> 현재 보드 링크 (비교 기준)</span>
+          <span class="card-arrow">열기 →</span>
+        </div>
+        <div class="card-desc">보드에 지금 걸려 있는 우체국 공식 JS(MWEVDM00MS.js) 그대로의 비표준 intent 문자열</div>
+      </a>
+
+      <a class="link-card" data-id="E2" href="intent://epost.link?starturl={&quot;sendData&quot;:%7B%22encType%22%3A%222%22%2C%22data%22%3A%22JTdCJTIyZG9tYWluJTIyJTNBJTIyaHR0cHMlM0ElMkYlMkZtLmVwb3N0YmFuay5nby5rciUyMiUyQyUyMnVybCUyMiUzQSUyMiUyRkVURVZETTAwQVMuZG8lMjIlMkMlMjJwYXJhbXMlMjIlM0ElN0IlMjJldmV0SWQlMjIlM0ElMjI2MjIlMjIlN0QlMkMlMjJtZXRob2QlMjIlM0ElMjJnZXQlMjIlMkMlMjJ0ZXN0JTIyJTNBJTdCJTdEJTdE%22%7D}#Intent;scheme=com.epost.link;package=com.epost.psf.sdsi;end">
+        <div class="card-top">
+          <span class="card-name"><span class="code-tag">E2</span> 표준 intent 문법 수정</span>
+          <span class="card-arrow">열기 →</span>
+        </div>
+        <div class="card-desc">scheme에 URI 전체가 들어가 있던 것을 표준 intent://host?query#Intent;scheme=...;package=...;end 형식으로 바로잡음</div>
+      </a>
+
+      <a class="link-card" data-id="E3" href="intent://epost.link?starturl=%7B%22sendData%22%3A%257B%2522encType%2522%253A%25222%2522%252C%2522data%2522%253A%2522JTdCJTIyZG9tYWluJTIyJTNBJTIyaHR0cHMlM0ElMkYlMkZtLmVwb3N0YmFuay5nby5rciUyMiUyQyUyMnVybCUyMiUzQSUyMiUyRkVURVZETTAwQVMuZG8lMjIlMkMlMjJwYXJhbXMlMjIlM0ElN0IlMjJldmV0SWQlMjIlM0ElMjI2MjIlMjIlN0QlMkMlMjJtZXRob2QlMjIlM0ElMjJnZXQlMjIlMkMlMjJ0ZXN0JTIyJTNBJTdCJTdEJTdE%2522%257D%7D#Intent;scheme=com.epost.link;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;package=com.epost.psf.sdsi;end">
+        <div class="card-top">
+          <span class="card-name"><span class="code-tag">E3</span> 표준 intent + VIEW/BROWSABLE + URL 인코딩</span>
+          <span class="card-arrow">열기 →</span>
+        </div>
+        <div class="card-desc">E2에 action=VIEW · category=BROWSABLE을 추가하고 starturl 값 전체를 encodeURIComponent로 인코딩</div>
+      </a>
+
+      <a class="link-card" data-id="E4" href="com.epost.link://epost.link?starturl={&quot;sendData&quot;:%7B%22encType%22%3A%222%22%2C%22data%22%3A%22JTdCJTIyZG9tYWluJTIyJTNBJTIyaHR0cHMlM0ElMkYlMkZtLmVwb3N0YmFuay5nby5rciUyMiUyQyUyMnVybCUyMiUzQSUyMiUyRkVURVZETTAwQVMuZG8lMjIlMkMlMjJwYXJhbXMlMjIlM0ElN0IlMjJldmV0SWQlMjIlM0ElMjI2MjIlMjIlN0QlMkMlMjJtZXRob2QlMjIlM0ElMjJnZXQlMjIlMkMlMjJ0ZXN0JTIyJTNBJTdCJTdEJTdE%22%7D}">
+        <div class="card-top">
+          <span class="card-name"><span class="code-tag">E4</span> 커스텀 스킴 직접 호출</span>
+          <span class="card-arrow">열기 →</span>
+        </div>
+        <div class="card-desc">intent 래퍼 없이 com.epost.link:// 스킴을 바로 호출</div>
+      </a>
+
+      <a class="link-card" data-id="E5" href="intent://epost.web#Intent;scheme=com.epost.web;package=com.epost.psf.sdsi;end">
+        <div class="card-top">
+          <span class="card-name"><span class="code-tag">E5</span> 앱 홈 (epost.web 비교용)</span>
+          <span class="card-arrow">열기 →</span>
+        </div>
+        <div class="card-desc">같은 우체국 패키지의 다른 스킴(com.epost.web)으로 앱만 여는 비교용 링크</div>
+      </a>
+    </div>
+
+    <div class="guide">
+      <p class="guide-title">테스트 방법</p>
+      <ol>
+        <li>버튼을 눌러 우체국 열기</li>
+        <li>우체국에서 홈(또는 뒤로)으로 나오기</li>
+        <li>다른 앱을 잠깐 열기</li>
+        <li>최근 앱에서 우체국이 남아 있는지 확인</li>
+      </ol>
+      <p class="note">E1은 현재 보드에 걸린 링크 그대로(비교 기준), E2~E4는 표준 intent 문법·URL 인코딩·커스텀 스킴으로 바꿔 본 버전, E5는 앱만 여는 비교용 홈 링크입니다. 잘 열리고 최근 앱에 남는 번호를 알려 주세요.</p>
+    </div>
+
+    <div class="foot">진영찬님 개인 테스트용 페이지</div>
+  </div>
+
+  <script>
+    (function () {
+      var SEND_DATA = "%7B%22encType%22%3A%222%22%2C%22data%22%3A%22JTdCJTIyZG9tYWluJTIyJTNBJTIyaHR0cHMlM0ElMkYlMkZtLmVwb3N0YmFuay5nby5rciUyMiUyQyUyMnVybCUyMiUzQSUyMiUyRkVURVZETTAwQVMuZG8lMjIlMkMlMjJwYXJhbXMlMjIlM0ElN0IlMjJldmV0SWQlMjIlM0ElMjI2MjIlMjIlN0QlMkMlMjJtZXRob2QlMjIlM0ElMjJnZXQlMjIlMkMlMjJ0ZXN0JTIyJTNBJTdCJTdEJTdE%22%7D";
+      var enc = encodeURIComponent(SEND_DATA);
+      var HREFS = {
+        E1: 'intent://epost.link#Intent;scheme=com.epost.link://epost.link?starturl={"sendData":' + SEND_DATA + '};package=com.epost.psf.sdsi;end',
+        E2: 'intent://epost.link?starturl={"sendData":' + SEND_DATA + '}#Intent;scheme=com.epost.link;package=com.epost.psf.sdsi;end',
+        E3: 'intent://epost.link?starturl=%7B%22sendData%22%3A' + enc + '%7D#Intent;scheme=com.epost.link;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;package=com.epost.psf.sdsi;end',
+        E4: 'com.epost.link://epost.link?starturl={"sendData":' + SEND_DATA + '}',
+        E5: 'intent://epost.web#Intent;scheme=com.epost.web;package=com.epost.psf.sdsi;end'
+      };
+
+      var lastBox = document.getElementById('lastTapped');
+      var lastLabel = document.getElementById('lastTappedLabel');
+      var lastId = document.getElementById('lastTappedId');
+      var cards = document.querySelectorAll('.link-card');
+
+      function mark(card) {
+        for (var i = 0; i < cards.length; i++) cards[i].classList.remove('tapped');
+        card.classList.add('tapped');
+        lastLabel.textContent = card.querySelector('.card-name').textContent;
+        lastId.textContent = card.getAttribute('data-id');
+        lastBox.classList.add('show');
+      }
+
+      for (var i = 0; i < cards.length; i++) {
+        var id = cards[i].getAttribute('data-id');
+        if (HREFS[id]) cards[i].setAttribute('href', HREFS[id]);
+        cards[i].addEventListener('click', function () {
+          mark(this);
+          try { localStorage.setItem('test-epost-last', this.getAttribute('data-id')); } catch (e) {}
+        });
+      }
+
+      try {
+        var saved = localStorage.getItem('test-epost-last');
+        if (saved) {
+          for (var j = 0; j < cards.length; j++) {
+            if (cards[j].getAttribute('data-id') === saved) mark(cards[j]);
+          }
+        }
+      } catch (e) {}
+    })();
+  </script>
+</body>
+</html>
