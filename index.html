@@ -4410,8 +4410,12 @@
 
     // ── ⚡ 릴레이 모드 ────────────────────────────────────────────
     // 앱 카드/'순서대로 열기'로 외부 앱을 열고 돌아오면(Android onResume → __onAndroidRelayResume),
-    // 방금 열었던 앱을 자동 도장 처리하고 다음 미완료 앱을 0.65초 뒤 자동으로 이어서 연다.
+    // 방금 열었던 앱을 자동 도장 처리하고 같은 카테고리의 다음 미완료 앱을 0.65초 뒤 자동으로 이어서 연다.
+    // 카테고리는 릴레이를 켜고 처음 연 앱의 카테고리로 고정되고(relay_cat),
+    // 그 카테고리의 미완료 앱을 다 마치면 다른 카테고리로 넘어가지 않고 릴레이를 스스로 멈춘다.
     let relayLastAppId = localStorage.getItem('relay_last_app_id') || null;
+    // 현재 릴레이가 도는 카테고리. null이면 아직 정해지지 않음(릴레이 ON 뒤 첫 앱을 기다리는 중).
+    let relayCat = localStorage.getItem('relay_cat');
     let relayTimer = null;
     let relayNextApp = null;
     // 이 화면에서 릴레이 링크를 누른 적이 있는지 / 페이지가 숨겨졌다 돌아온 적이 있는지.
@@ -4487,10 +4491,11 @@
       const btn = document.getElementById('relayToggleBtn');
       if (!btn) return;
       const on = isRelayOn();
-      btn.textContent = on ? '⚡ 릴레이 ON' : '⚡ 릴레이 OFF';
+      const cat = (on && relayCat) ? relayCat : '';
+      btn.textContent = on ? (cat ? `⚡ ${cat} 릴레이 중` : '⚡ 릴레이 ON') : '⚡ 릴레이 OFF';
       btn.classList.toggle('on', on);
       btn.setAttribute('aria-pressed', on ? 'true' : 'false');
-      btn.title = on ? '릴레이 모드 끄기' : '릴레이 모드 켜기';
+      btn.title = on ? (cat ? `'${cat}' 카테고리만 순서대로 열기 (누르면 끄기)` : '릴레이 모드 끄기') : '릴레이 모드 켜기';
     }
 
     function setRelayMode(on) {
@@ -4504,12 +4509,39 @@
       else localStorage.removeItem('relay_last_app_id');
     }
 
+    // 앱의 카테고리 키. 카테고리가 없는 앱은 ''로 묶어 따로 릴레이한다(다른 카테고리로 섞이지 않게).
+    function getRelayAppCategory(app) {
+      return (app && app.cat !== undefined && app.cat !== null) ? String(app.cat) : '';
+    }
+
+    function relayAppOpenableToday(app) {
+      if (!app || !app.url || !String(app.url).trim()) return false;
+      if (isWeekend && app.weekdayOnly) return false;
+      return true;
+    }
+
+    function setRelayCat(cat) {
+      relayCat = (cat === null || cat === undefined) ? null : String(cat);
+      if (relayCat === null) localStorage.removeItem('relay_cat');
+      else localStorage.setItem('relay_cat', relayCat);
+      updateRelayToggleUI();
+    }
+
+    // 릴레이를 켜고 처음 연 앱의 카테고리로 고정한다(이미 정해져 있으면 유지).
+    function lockRelayCatFromApp(id) {
+      if (relayCat !== null) return;
+      const app = getOrderedApps().find(a => a.id === id);
+      if (!app) return;
+      setRelayCat(getRelayAppCategory(app));
+    }
+
     function getRelayNextApp() {
       return getOrderedApps().find(app => {
-        if (!app.url || !String(app.url).trim()) return false;
-        if (isWeekend && app.weekdayOnly) return false;
+        if (!relayAppOpenableToday(app)) return false;
         if (isDone(todayStr, app.id)) return false;
         if (isBeforeOpenTime(app.openTime)) return false;
+        // 카테고리가 정해졌으면 같은 카테고리 앱만 이어서 연다(보드에서 순서가 섞여 있어도).
+        if (relayCat !== null && getRelayAppCategory(app) !== relayCat) return false;
         return true;
       }) || null;
     }
@@ -4534,6 +4566,7 @@
       cancelRelayPending();
       setRelayLastApp(null);
       setRelayMode(false);
+      setRelayCat(null);
       if (!silent) showToast('⚡ 릴레이 모드를 껐어요');
     }
 
@@ -4570,7 +4603,8 @@
       const delayMs = getRelayOpenDelayMs(nextApp);
       const banner = document.getElementById('relayBanner');
       const text = document.getElementById('relayBannerText');
-      if (text) text.textContent = `⚡ ${formatRelayOpenDelayLabel(delayMs)} 뒤 '${nextApp.name}' 열림`;
+      const catPrefix = relayCat ? `${relayCat} · ` : '';
+      if (text) text.textContent = `⚡ ${catPrefix}${formatRelayOpenDelayLabel(delayMs)} 뒤 '${nextApp.name}' 열림`;
       if (banner) banner.classList.add('show');
       relayTimer = setTimeout(() => {
         relayTimer = null;
@@ -4609,12 +4643,47 @@
       // 이번 복귀 처리는 끝났으니 이전 앱에서 남은 복귀 신호를 모두 지운다.
       resetRelayResumeState();
 
+      // 첫 앱을 열 때 카테고리를 아직 못 정했으면(예: 업데이트 전에 켜 둔 릴레이) 방금 연 앱 기준으로 정한다.
+      if (relayCat === null) {
+        const lastApp = getOrderedApps().find(a => a.id === lastId);
+        if (!lastApp) {
+          // 방금 연 앱이 보드에서 사라졌으면(숨김·만료 등) 카테고리를 알 수 없으니 다른 카테고리로 이어 가지 않고 멈춘다.
+          cancelRelayPending();
+          setRelayMode(false);
+          setRelayCat(null);
+          render();
+          showToast('⚡ 릴레이를 멈췄어요');
+          return;
+        }
+        setRelayCat(getRelayAppCategory(lastApp));
+      }
+
       const nextApp = getRelayNextApp();
       if (!nextApp) {
+        // 이 카테고리에서 지금 열 수 있는 앱을 모두 마쳤다 → 다른 카테고리로 넘어가지 않고 릴레이 종료.
+        const finishedCat = relayCat;
+        let lockedLeft = [];
+        if (finishedCat) {
+          lockedLeft = getOrderedApps().filter(app =>
+            relayAppOpenableToday(app) &&
+            getRelayAppCategory(app) === finishedCat &&
+            !isDone(todayStr, app.id) &&
+            isBeforeOpenTime(app.openTime)
+          );
+        }
         cancelRelayPending();
         setRelayMode(false);
+        setRelayCat(null);
         render();
-        showToast('🎉 오늘 출석체크를 모두 마쳤어요!');
+        if (finishedCat) {
+          if (lockedLeft.length > 0) {
+            showToast(`⏸ '${finishedCat}' 카테고리 — 🕙 ${lockedLeft[0].openTime}~ 앱 ${lockedLeft.length}개가 남아 릴레이를 멈췄어요`);
+          } else {
+            showToast(`🎉 '${finishedCat}' 카테고리 완료! 릴레이를 멈췄어요`);
+          }
+        } else {
+          showToast('🎉 오늘 출석체크를 모두 마쳤어요!');
+        }
         return;
       }
       render();
@@ -4678,8 +4747,9 @@
       } else {
         cancelRelayPending();
         setRelayLastApp(null);
+        setRelayCat(null);
         setRelayMode(true);
-        showToast('⚡ 릴레이 모드 ON — 앱을 열고 돌아오면 다음 앱으로 넘어가요');
+        showToast('⚡ 릴레이 모드 ON — 앱을 열고 돌아오면 같은 카테고리 다음 앱으로 넘어가요');
       }
     });
 
@@ -4699,6 +4769,7 @@
       relayLastClickMarkId = id;
       relayLastClickMarkAt = now;
       setRelayLastApp(id);
+      lockRelayCatFromApp(id);
       markRelayOpened();
     }
 
