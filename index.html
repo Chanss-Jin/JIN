@@ -342,7 +342,7 @@
       justify-content: space-between;
       min-height: 92px;
       box-shadow: var(--shadow);
-      transition: transform 0.12s ease, background 0.2s ease, border-color 0.2s ease;
+      transition: transform 0.12s ease, background 0.2s ease, border-color 0.2s ease, box-shadow 0.25s ease;
     }
 
     .card:active {
@@ -353,6 +353,19 @@
       background: var(--done-bg);
       border-color: var(--done-border);
       border-left-color: var(--cat-color);
+    }
+
+    /* 릴레이로 다음 앱을 열기 직전, 그 앱 카드를 잠깐 강조해 어느 앱이 열리는지 보이게 */
+    .card.relay-current {
+      outline: 3px solid var(--accent);
+      outline-offset: 2px;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 6px var(--accent-soft), 0 10px 26px rgba(30, 29, 26, 0.16);
+    }
+
+    .card.relay-current.relay-current-fade {
+      outline-color: transparent;
+      box-shadow: var(--shadow);
     }
 
     .card-cat {
@@ -4502,6 +4515,8 @@
       btn.classList.toggle('on', on);
       btn.setAttribute('aria-pressed', on ? 'true' : 'false');
       btn.title = on ? (cat ? `'${cat}' 카테고리만 순서대로 열기 (누르면 끄기)` : '릴레이 모드 끄기') : '릴레이 모드 켜기';
+      // 버튼 글자가 바뀌어 플로팅 바 폭이 달라져도 정사각 버튼은 제자리에 있게 한다.
+      if (typeof reanchorSeqFab === 'function') reanchorSeqFab();
     }
 
     function setRelayMode(on) {
@@ -4557,6 +4572,88 @@
       if (el) el.classList.remove('show');
     }
 
+    // ── 릴레이 대상 카드 중앙 스크롤 + 잠깐 강조 ──
+    // 릴레이가 켜져 있을 때만 동작하고, 꺼져 있으면 일반 스크롤을 전혀 건드리지 않는다.
+    const RELAY_CARD_HIGHLIGHT_MS = 2600;
+    let relayCardHighlightTimer = null;
+    let relayHighlightedCard = null;
+
+    function findRelayCardEl(appId) {
+      if (!appId) return null;
+      try {
+        if (typeof document.querySelectorAll !== 'function') return null;
+        const cards = document.querySelectorAll('.card[data-id]');
+        for (let i = 0; i < cards.length; i++) {
+          const c = cards[i];
+          if (c && c.dataset && c.dataset.id === appId) return c;
+        }
+      } catch (_) {}
+      return null;
+    }
+
+    function clearRelayCardHighlight() {
+      if (relayCardHighlightTimer) {
+        clearTimeout(relayCardHighlightTimer);
+        relayCardHighlightTimer = null;
+      }
+      try {
+        if (relayHighlightedCard && relayHighlightedCard.classList) {
+          relayHighlightedCard.classList.remove('relay-current');
+          relayHighlightedCard.classList.remove('relay-current-fade');
+        }
+        if (typeof document.querySelectorAll === 'function') {
+          const marked = document.querySelectorAll('.card.relay-current');
+          for (let i = 0; i < marked.length; i++) {
+            marked[i].classList.remove('relay-current');
+            marked[i].classList.remove('relay-current-fade');
+          }
+        }
+      } catch (_) {}
+      relayHighlightedCard = null;
+    }
+
+    function centerRelayAppCard(appId) {
+      if (!isRelayOn() || !appId) return false;
+      const card = findRelayCardEl(appId);
+      if (!card || !card.classList) return false;
+      // 필터·접힘 등으로 보이지 않는 카드는 스크롤하지 않는다.
+      if (card.style && card.style.display === 'none') return false;
+      try {
+        if (typeof card.getClientRects === 'function' && card.getClientRects().length === 0) return false;
+      } catch (_) {}
+
+      clearRelayCardHighlight();
+      card.classList.add('relay-current');
+      relayHighlightedCard = card;
+      relayCardHighlightTimer = setTimeout(function() {
+        relayCardHighlightTimer = null;
+        try {
+          if (relayHighlightedCard) {
+            relayHighlightedCard.classList.add('relay-current-fade');
+            relayHighlightedCard.classList.remove('relay-current');
+          }
+        } catch (_) {}
+        relayHighlightedCard = null;
+      }, RELAY_CARD_HIGHLIGHT_MS);
+
+      try {
+        if (typeof card.scrollIntoView === 'function') {
+          card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          return true;
+        }
+      } catch (_) {}
+      try {
+        const rect = card.getBoundingClientRect();
+        const viewH = window.innerHeight || (document.documentElement && document.documentElement.clientHeight) || 0;
+        const targetTop = (window.pageYOffset || 0) + rect.top - (viewH - rect.height) / 2;
+        if (typeof window.scrollTo === 'function') {
+          window.scrollTo({ top: Math.max(0, targetTop), behavior: 'smooth' });
+          return true;
+        }
+      } catch (_) {}
+      return false;
+    }
+
     function cancelRelayPending() {
       if (relayTimer) {
         clearTimeout(relayTimer);
@@ -4566,6 +4663,7 @@
       relayNextApp = null;
       resetRelayResumeState();
       hideRelayBanner();
+      clearRelayCardHighlight();
     }
 
     function stopRelay(silent) {
@@ -4612,6 +4710,8 @@
       const catPrefix = relayCat ? `${relayCat} · ` : '';
       if (text) text.textContent = `⚡ ${catPrefix}${formatRelayOpenDelayLabel(delayMs)} 뒤 '${nextApp.name}' 열림`;
       if (banner) banner.classList.add('show');
+      // 다음 앱을 열기 전, 그 카드를 화면 중앙으로 스크롤하고 잠깐 강조한다.
+      centerRelayAppCard(nextApp.id);
       relayTimer = setTimeout(() => {
         relayTimer = null;
         if (!isRelayOn()) {
@@ -5051,6 +5151,7 @@
         cta.textContent = '✓';
         skipBtn.style.display = 'none';
         resetBtn.style.display = 'none';
+        reanchorSeqFab();
         return;
       }
 
@@ -5065,6 +5166,7 @@
         cta.textContent = '↺ 다시';
         skipBtn.style.display = 'none';
         resetBtn.style.display = 'none';
+        reanchorSeqFab();
         return;
       }
 
@@ -5106,6 +5208,7 @@
       }
       skipBtn.style.display = '';
       resetBtn.style.display = passedSet.size > 0 ? '' : 'none';
+      reanchorSeqFab();
     }
 
     let suppressSeqClickUntil = 0;
@@ -5127,26 +5230,90 @@
       return { left: clampedX, top: clampedY };
     }
 
+    // ── 플로팅 버튼 위치 앵커(오른쪽 끝 기준) ───────────────────────
+    // 예전에는 저장 위치를 bar의 왼쪽(left) 기준으로 잡았다. 그런데 bar 폭은 안의 글자
+    // 길이에 따라 달라진다 — 릴레이 버튼이 '⚡ 출석체크 릴레이 중'(또는 '⚡ 필수!!리워드 릴레이 중')
+    // ↔ '⚡ 릴레이 OFF'로 바뀌면 폭이 30~55px 달라져, 오른쪽 정렬된 정사각 플로팅 버튼이
+    // 좌우로 튀었다(릴레이가 끝날 때 특히 왼쪽으로 확 움직임).
+    // 이제 정사각 버튼의 오른쪽 끝(right)을 앵커로 저장·적용해, 내용 폭이 변하면 왼쪽 좌표만
+    // 다시 계산하고 정사각 버튼은 항상 제자리에 둔다. 좌우 클램프도 정사각 버튼 기준으로만 건다.
+    var seqFabAnchor = null; // { right, top } — 정사각 버튼 오른쪽 끝 x, bar 위쪽 y
+    var SEQ_FAB_ANCHOR_KEY = 'seq_fab_pos_v2';
+    var SEQ_FAB_POS_LEGACY_KEY = 'seq_fab_pos';
+
+    function applySeqFabAnchor(right, top, keepWholeBar) {
+      const bar = document.getElementById('seqBar');
+      if (!bar) return null;
+      const rect = bar.getBoundingClientRect();
+      const w = rect.width || 96;
+      const h = rect.height || 160;
+      const square = document.getElementById('seqSquare');
+      const sqRect = (square && typeof square.getBoundingClientRect === 'function') ? square.getBoundingClientRect() : null;
+      const sqW = (sqRect && sqRect.width) ? sqRect.width : 92;
+      // 평소(글자 변화 재앵커)에는 정사각 버튼만 화면 안에 있으면 된다 — 서브 버튼 줄이
+      // 왼쪽으로 길어져도 정사각 버튼 위치를 옮기지 않는다.
+      // 드래그할 때만 bar 전체가 화면 안에 남도록 제한해, 버튼 줄이 화면 밖으로 나가게 놓이지 않게 한다.
+      const minRight = keepWholeBar ? (8 + w) : (8 + sqW);
+      const maxRight = Math.max(minRight, window.innerWidth - 8);
+      const clampedRight = Math.min(Math.max(minRight, right), maxRight);
+      const left = clampedRight - w;
+      const maxTop = Math.max(8, window.innerHeight - h - 8);
+      const clampedTop = Math.min(Math.max(8, top), maxTop);
+      bar.style.left = left + 'px';
+      bar.style.top = clampedTop + 'px';
+      bar.style.right = 'auto';
+      bar.style.bottom = 'auto';
+      return { right: clampedRight, top: clampedTop };
+    }
+
+    function reanchorSeqFab() {
+      if (!seqFabAnchor) return;
+      const next = applySeqFabAnchor(seqFabAnchor.right, seqFabAnchor.top);
+      if (next) seqFabAnchor = next;
+    }
+
     (function initSeqFabDrag() {
       const bar = document.getElementById('seqBar');
       const square = document.getElementById('seqSquare');
       if (!bar || !square) return;
 
       try {
-        const saved = localStorage.getItem('seq_fab_pos');
-        if (saved) {
-          const p = JSON.parse(saved);
-          if (typeof p.left === 'number' && typeof p.top === 'number') {
-            applySeqFabPos(p.left, p.top);
+        const savedAnchor = localStorage.getItem(SEQ_FAB_ANCHOR_KEY);
+        if (savedAnchor) {
+          const p = JSON.parse(savedAnchor);
+          if (typeof p.right === 'number' && typeof p.top === 'number') {
+            const applied = applySeqFabAnchor(p.right, p.top);
+            if (applied) seqFabAnchor = applied;
+          }
+        } else {
+          // 예전 저장값(bar 왼쪽 기준) → 지금 화면의 bar 오른쪽 끝을 앵커로 옮겨 같은 자리를 유지한다.
+          const legacy = localStorage.getItem(SEQ_FAB_POS_LEGACY_KEY);
+          if (legacy) {
+            const p = JSON.parse(legacy);
+            if (typeof p.left === 'number' && typeof p.top === 'number') {
+              const legacyPos = applySeqFabPos(p.left, p.top);
+              const rect = bar.getBoundingClientRect();
+              const right = (legacyPos ? legacyPos.left : rect.left) + rect.width;
+              seqFabAnchor = applySeqFabAnchor(right, legacyPos ? legacyPos.top : rect.top);
+              if (seqFabAnchor) localStorage.setItem(SEQ_FAB_ANCHOR_KEY, JSON.stringify(seqFabAnchor));
+            }
           }
         }
       } catch (_) {}
+
+      // 내용(글자·버튼) 폭이 바뀌거나 화면 크기가 바뀌면 왼쪽 좌표만 다시 계산해 앵커를 지킨다.
+      try {
+        if (typeof ResizeObserver === 'function') {
+          new ResizeObserver(function() { reanchorSeqFab(); }).observe(bar);
+        }
+      } catch (_) {}
+      window.addEventListener('resize', function() { reanchorSeqFab(); });
 
       let timer = null;
       let dragging = false;
       let startClientX = 0;
       let startClientY = 0;
-      let startBarLeft = 0;
+      let startBarRight = 0;
       let startBarTop = 0;
       let lastPos = null;
 
@@ -5162,7 +5329,7 @@
         startClientX = e.clientX;
         startClientY = e.clientY;
         const rect = bar.getBoundingClientRect();
-        startBarLeft = rect.left;
+        startBarRight = rect.left + rect.width;
         startBarTop = rect.top;
         lastPos = null;
         cancelTimer();
@@ -5186,7 +5353,11 @@
         }
         e.preventDefault();
         suppressSeqClickUntil = Date.now() + 2000;
-        lastPos = applySeqFabPos(startBarLeft + dx, startBarTop + dy);
+        const applied = applySeqFabAnchor(startBarRight + dx, startBarTop + dy, true);
+        if (applied) {
+          lastPos = applied;
+          seqFabAnchor = applied;
+        }
       }, { passive: false });
 
       const finishDrag = (e) => {
@@ -5197,7 +5368,7 @@
         suppressSeqClickUntil = Date.now() + 450;
         try { square.releasePointerCapture(e.pointerId); } catch (_) {}
         if (lastPos) {
-          localStorage.setItem('seq_fab_pos', JSON.stringify(lastPos));
+          localStorage.setItem(SEQ_FAB_ANCHOR_KEY, JSON.stringify(lastPos));
           showToast('위치 저장됨');
         }
       };
