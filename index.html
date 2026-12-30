@@ -4415,7 +4415,13 @@
     // 그 카테고리의 미완료 앱을 다 마치면 다른 카테고리로 넘어가지 않고 릴레이를 스스로 멈춘다.
     let relayLastAppId = localStorage.getItem('relay_last_app_id') || null;
     // 현재 릴레이가 도는 카테고리. null이면 아직 정해지지 않음(릴레이 ON 뒤 첫 앱을 기다리는 중).
-    let relayCat = localStorage.getItem('relay_cat');
+    // 페이지를 새로 불러오면 이전 세션에서 남은 카테고리 고정(relay_cat)은 버린다.
+    // 백그라운드에서 페이지가 다시 로드된 뒤 옛 카테고리의 앱이 이어 열리지 않고,
+    // 다음에 누른 앱의 카테고리로 새로 고정되게 한다.
+    if (localStorage.getItem('relay_cat') !== null) {
+      localStorage.removeItem('relay_cat');
+    }
+    let relayCat = null;
     let relayTimer = null;
     let relayNextApp = null;
     // 이 화면에서 릴레이 링크를 누른 적이 있는지 / 페이지가 숨겨졌다 돌아온 적이 있는지.
@@ -5972,6 +5978,88 @@
     document.addEventListener('visibilitychange', () => {
       if (!document.hidden) syncStepsToAndroid();
     });
+    // ── 🔄 새 배포 자동 반영 ─────────────────────────────────────────
+    // DailyCheck(Android WebView)는 앱을 완전히 닫기 전에는 페이지를 다시 불러오지 않아,
+    // 배포된 새 보드가 폰에 적용되지 않은 채 옛 코드로 동작할 수 있다.
+    // 다른 앱을 다녀와 화면이 다시 보일 때(visible) 일정 시간 이상 자리를 비웠고
+    // 릴레이가 앱을 여는 중이 아니면, 서버의 index.html과 현재 페이지의 인라인 스크립트가
+    // 같은지 확인하고 다르면 한 번 더 확인한 뒤 새로고침해 새 배포를 바로 받는다.
+    const PAGE_UPDATE_MIN_AWAY_MS = 60 * 1000;
+    const PAGE_UPDATE_THROTTLE_MS = 5 * 60 * 1000;
+    let pageHiddenSince = 0;
+    let pageUpdateCheckedAt = 0;
+    let pageUpdateInFlight = false;
+
+    function hashPageSignature(text) {
+      let h = 0x811c9dc5;
+      for (let i = 0; i < text.length; i++) {
+        h ^= text.charCodeAt(i);
+        h = (h + ((h << 1) + (h << 4) + (h << 7) + (h << 8) + (h << 24))) >>> 0;
+      }
+      return text.length + ':' + h.toString(16);
+    }
+
+    function currentPageSignature() {
+      const parts = [];
+      document.querySelectorAll('script').forEach(s => {
+        if (!s.src) parts.push(String(s.textContent || '').replace(/\r\n?/g, '\n'));
+      });
+      return hashPageSignature(parts.join('\n'));
+    }
+
+    function pageSignatureFromHtml(htmlText) {
+      const parts = [];
+      const re = /<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi;
+      let m;
+      while ((m = re.exec(String(htmlText || '')))) {
+        const openTag = m[0].slice(0, m[0].indexOf('>') + 1);
+        if (/\bsrc\s*=/i.test(openTag)) continue;
+        parts.push(m[1].replace(/\r\n?/g, '\n'));
+      }
+      return parts.length ? hashPageSignature(parts.join('\n')) : '';
+    }
+
+    function fetchLatestPageSignature() {
+      if (typeof fetch !== 'function') return Promise.resolve('');
+      return fetch('./index.html', { cache: 'no-store' })
+        .then(res => (res && res.ok) ? res.text() : '')
+        .then(text => (text ? pageSignatureFromHtml(text) : ''))
+        .catch(() => '');
+    }
+
+    function maybeCheckPageUpdate() {
+      const hiddenSince = pageHiddenSince;
+      pageHiddenSince = 0;
+      if (!hiddenSince || pageUpdateInFlight) return;
+      if (Date.now() - hiddenSince < PAGE_UPDATE_MIN_AWAY_MS) return;
+      // 릴레이가 앱을 열거나 돌아온 직후면 새로고침이 흐름을 끊을 수 있어 건너뛴다.
+      if (isRelayOn() && (relayLastAppId || relayTimer || relayNextApp)) return;
+      if (Date.now() - pageUpdateCheckedAt < PAGE_UPDATE_THROTTLE_MS) return;
+      pageUpdateInFlight = true;
+      pageUpdateCheckedAt = Date.now();
+      const mine = currentPageSignature();
+      fetchLatestPageSignature()
+        .then(first => {
+          if (!first || first === mine) return '';
+          // 배포 직후 CDN이 잠시 옛 파일을 줄 수 있어 한 번 더 확인한다.
+          return fetchLatestPageSignature().then(second => (second && second !== mine) ? 'reload' : '');
+        })
+        .then(action => {
+          pageUpdateInFlight = false;
+          if (action === 'reload') {
+            try { window.location.reload(); } catch (_) {}
+          }
+        });
+    }
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden') {
+        pageHiddenSince = Date.now();
+      } else if (document.visibilityState === 'visible') {
+        maybeCheckPageUpdate();
+      }
+    });
+
     let lastKstDateForRender = getKstDateStr();
     setInterval(() => {
       const kstDateNow = getKstDateStr();
