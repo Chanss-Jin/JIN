@@ -1653,7 +1653,7 @@
       'c_1796630067997': 'intent://callWebView=CxUksFyjzB1jJAjCsazkOw%3D%3D%7C%7ClandingId%7CP0607PG001R#Intent;scheme=ispmobile;package=kvp.jjy.MispAndroid320;end',
       'c_kb_checkin': 'intent://call?cmd=move_to&id=web&url=/mquics?page=#Intent;scheme=kbbank;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;package=com.kbstar.kbbank;end',
       'c_kbpay': 'intent://#Intent;scheme=kbpay-kbkookmincard;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;package=com.kbcard.cxh.appcard;end',
-      'c_thehyundai_hi': 'intent:///promotion/event/detail?eventNo=00011161#Intent;scheme=ncpapp;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;package=com.hdmallapp.thehyundai;S.browser_fallback_url=https%3A%2F%2Fhi.thehyundai.com%2Fpromotion%2Fevent%2Fdetail%3FeventNo%3D00011161;end',
+      'c_thehyundai_hi': 'intent:///promotion/event/detail?eventNo=00011338#Intent;scheme=ncpapp;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;package=com.hdmallapp.thehyundai;S.browser_fallback_url=https%3A%2F%2Fhi.thehyundai.com%2Fpromotion%2Fevent%2Fdetail%3FeventNo%3D00011338;end',
       'c_1796636107486': 'intent://VU0001R0001F01?pid=GO0404S0001F01#Intent;scheme=shinhansol;package=com.shinhan.sbanking;end',
       'supersol': 'intent://SP0501H0031F02?code=UBWN1KD#Intent;scheme=shinhansol;package=com.shinhan.sbanking;end',
       'c_1796634823986': 'intent://SP1326S0001F01?prdCode=NSPC00000319#Intent;scheme=shinhansol;package=com.shinhan.sbanking;end',
@@ -3367,6 +3367,51 @@
       }
       localStorage.setItem(MIGRATE30_FLAG, '1');
     }
+
+    // v31: 더현대 Hi 출첵(c_thehyundai_hi) 링크를 2027년 1월 이벤트(eventNo=00011338) 직링으로 바꾼다.
+    // 기존 기기의 더현대 Hi 링크만 바꾸고 이름·분류·설정·도장 기록·다른 앱 순서는 건드리지 않는다.
+    // 12월 링크(eventNo=00011161)가 저장돼 있을 때만 바꾸고, 이미 새 링크거나 직접 바꾼 다른 링크는 그대로 둔다.
+    var MIGRATE31_FLAG = '__standalone_seeded_20270101_v31';
+    var MIGRATE31_OLD = '00011161';
+    var MIGRATE31_URL = 'intent:///promotion/event/detail?eventNo=00011338#Intent;scheme=ncpapp;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;package=com.hdmallapp.thehyundai;S.browser_fallback_url=https%3A%2F%2Fhi.thehyundai.com%2Fpromotion%2Fevent%2Fdetail%3FeventNo%3D00011338;end';
+    var isOldThehyundai31 = function(u) {
+      return typeof u === 'string' && u.indexOf(MIGRATE31_OLD) !== -1 && u !== MIGRATE31_URL;
+    };
+    if (!localStorage.getItem(MIGRATE31_FLAG)) {
+      try {
+        ['override_app:c_thehyundai_hi', 'custom_app:c_thehyundai_hi'].forEach(function(key) {
+          var raw = localStorage.getItem(key);
+          if (!raw) return;
+          try {
+            var obj = JSON.parse(raw);
+            if (obj && typeof obj === 'object' && isOldThehyundai31(obj.url)) {
+              obj.url = MIGRATE31_URL;
+              localStorage.setItem(key, JSON.stringify(obj));
+            }
+          } catch (e31a) {}
+        });
+        var rawApps31 = localStorage.getItem('apps');
+        if (rawApps31 !== null) {
+          try {
+            var parsedApps31 = JSON.parse(rawApps31);
+            if (Array.isArray(parsedApps31)) {
+              var changed31 = false;
+              for (var i31 = 0; i31 < parsedApps31.length; i31++) {
+                var it31 = parsedApps31[i31];
+                if (it31 && typeof it31 === 'object' && isOldThehyundai31(it31.url)) {
+                  it31.url = MIGRATE31_URL;
+                  changed31 = true;
+                }
+              }
+              if (changed31) localStorage.setItem('apps', JSON.stringify(parsedApps31));
+            }
+          } catch (e31b) {}
+        }
+      } catch (e) {
+        console.error('Thehyundai Hi 2027-jan v31 migration error:', e);
+      }
+      localStorage.setItem(MIGRATE31_FLAG, '1');
+    }
   } catch (e) {
     console.error('Seed error:', e);
   }
@@ -3448,7 +3493,7 @@
           <a class="seq-open-btn" data-seq-id="c_kb_checkin" href="intent://call?cmd=move_to&amp;id=web&amp;url=/mquics?page=#Intent;scheme=kbbank;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;package=com.kbstar.kbbank;end">열기 ↗</a>
           <a class="seq-open-btn" data-seq-id="c_kbpay" href="intent://#Intent;scheme=kbpay-kbkookmincard;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;package=com.kbcard.cxh.appcard;end">열기 ↗</a>
           <a class="seq-open-btn" data-seq-id="c_shinhancard_quiz" href="intent://goto_screen?screenid=NATIVE%7CRBFNA8021X01#Intent;scheme=shinhan-appcard;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;package=com.shcard.smartpay;end">열기 ↗</a>
-          <a class="seq-open-btn" data-seq-id="c_thehyundai_hi" href="intent:///promotion/event/detail?eventNo=00011161#Intent;scheme=ncpapp;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;package=com.hdmallapp.thehyundai;S.browser_fallback_url=https%3A%2F%2Fhi.thehyundai.com%2Fpromotion%2Fevent%2Fdetail%3FeventNo%3D00011161;end">열기 ↗</a>
+          <a class="seq-open-btn" data-seq-id="c_thehyundai_hi" href="intent:///promotion/event/detail?eventNo=00011338#Intent;scheme=ncpapp;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;package=com.hdmallapp.thehyundai;S.browser_fallback_url=https%3A%2F%2Fhi.thehyundai.com%2Fpromotion%2Fevent%2Fdetail%3FeventNo%3D00011338;end">열기 ↗</a>
           <a class="seq-open-btn" data-seq-id="apti" href="intent://aptip.app?link=https%3A%2F%2Fazweb.apti.co.kr%2Fv2f%2Fcash%2Fcash_save#Intent;scheme=aptip;package=aptip.app;end">열기 ↗</a>
           <a class="seq-open-btn" data-seq-id="c_honeydeal" href="intent://benefits#Intent;scheme=honeydeal;package=com.sortSelect.honeyDealApp;end">열기 ↗</a>
           <a class="seq-open-btn" data-seq-id="c_sfmi_ganpyesin" href="https://ganpyesin.sfmi.co.kr/">열기 ↗</a>
@@ -3989,7 +4034,7 @@
         </div>
         <div class="card-meta">
           <span class="month-cnt">이달 0일</span>
-          <a class="open-link" href="intent:///promotion/event/detail?eventNo=00011161#Intent;scheme=ncpapp;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;package=com.hdmallapp.thehyundai;S.browser_fallback_url=https%3A%2F%2Fhi.thehyundai.com%2Fpromotion%2Fevent%2Fdetail%3FeventNo%3D00011161;end">열기 ↗</a>
+          <a class="open-link" href="intent:///promotion/event/detail?eventNo=00011338#Intent;scheme=ncpapp;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;package=com.hdmallapp.thehyundai;S.browser_fallback_url=https%3A%2F%2Fhi.thehyundai.com%2Fpromotion%2Fevent%2Fdetail%3FeventNo%3D00011338;end">열기 ↗</a>
         </div>
         <svg class="stamp" viewBox="0 0 40 40" fill="none">
           <circle cx="20" cy="20" r="17" stroke="currentColor" stroke-width="2.5" stroke-dasharray="3 2"/>
@@ -4334,7 +4379,7 @@
       { id: 'c_kb_checkin', name: 'KB 출석체크', cat: '출석체크', url: 'intent://call?cmd=move_to&id=web&url=/mquics?page=#Intent;scheme=kbbank;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;package=com.kbstar.kbbank;end' },
       { id: 'c_kbpay', name: 'KB Pay', cat: '출석체크', url: 'intent://#Intent;scheme=kbpay-kbkookmincard;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;package=com.kbcard.cxh.appcard;end' },
       { id: 'c_shinhancard_quiz', name: '신한카드 퀴즈', cat: '출석체크', url: 'intent://goto_screen?screenid=NATIVE%7CRBFNA8021X01#Intent;scheme=shinhan-appcard;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;package=com.shcard.smartpay;end' },
-      { id: 'c_thehyundai_hi', name: '더현대 Hi', cat: '출석체크', url: 'intent:///promotion/event/detail?eventNo=00011161#Intent;scheme=ncpapp;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;package=com.hdmallapp.thehyundai;S.browser_fallback_url=https%3A%2F%2Fhi.thehyundai.com%2Fpromotion%2Fevent%2Fdetail%3FeventNo%3D00011161;end' },
+      { id: 'c_thehyundai_hi', name: '더현대 Hi', cat: '출석체크', url: 'intent:///promotion/event/detail?eventNo=00011338#Intent;scheme=ncpapp;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;package=com.hdmallapp.thehyundai;S.browser_fallback_url=https%3A%2F%2Fhi.thehyundai.com%2Fpromotion%2Fevent%2Fdetail%3FeventNo%3D00011338;end' },
       { id: 'apti', name: '아파트아이', cat: '출석체크', url: 'intent://aptip.app?link=https%3A%2F%2Fazweb.apti.co.kr%2Fv2f%2Fcash%2Fcash_save#Intent;scheme=aptip;package=aptip.app;end' },
       { id: 'c_honeydeal', name: '꿀딜', cat: '출석체크', url: 'intent://benefits#Intent;scheme=honeydeal;package=com.sortSelect.honeyDealApp;end' },
       { id: 'c_sfmi_ganpyesin', name: '삼성화재 간폐신', cat: '이벤트', url: 'https://ganpyesin.sfmi.co.kr/', expiresAt: '2026-12-31' },
