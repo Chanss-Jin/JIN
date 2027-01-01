@@ -1645,10 +1645,10 @@
       'lstamp': 'intent://webview?url=https%3A%2F%2Fwww.lotteon.com%2Fm%2Flotteplus%2Fstamp%2Fmain%3Ftype%3Dshare%26ch_no%3D100279%26ch_dtl_no%3D1044428#Intent;scheme=onlotte;package=com.lotte;end',
       'uplusone': 'intent://smsurl?url=%2Fbenefit-event%2Fongoing%2F82660#Intent;scheme=upapp;package=com.lguplus.mobile.cs;end',
       'c_1796629450220': 'intent://VU0001R0001F01?pid=GO0605S0001F01&prdCode=2312160013#Intent;scheme=shinhansol;package=com.shinhan.sbanking;end',
-      'lotteon': 'intent://webview?url=https%3A%2F%2Fwww.lotteon.com%2Fm%2Fevent%2Fattendancezone%2FeventDtl%3FevNo%3DE20261127026541%26dp_infw_cd%3DEVTE20261127026541%26mall_no%3D1%26ch_no%3D100279%26ch_dtl_no%3D1044428#Intent;scheme=onlotte;package=com.lotte;end',
+      'lotteon': 'intent://webview?url=https%3A%2F%2Fwww.lotteon.com%2Fm%2Fevent%2Fattendancezone%2FeventDtl%3FevNo%3DE20261228026888%26dp_infw_cd%3DEVTE20261228026888%26mall_no%3D1%26ch_no%3D100279%26ch_dtl_no%3D1000777#Intent;scheme=onlotte;package=com.lotte;end',
       'emart': 'intent://open_main_webpage/?link=https://eapp.emart.com/event/detail/emartAttendanceImprove202701.do?trcknCode=share_banner#Intent;scheme=emart-today;package=com.emart.today;S.browser_fallback_url=https%3A%2F%2Feapp.emart.com%2Fevent%2Fdetail%2FemartAttendanceImprove202701.do%3FtrcknCode%3Dshare_banner;end',
       'ohouse': 'intent://ohou.se/offerwall?path=/luckycheck#Intent;scheme=ohouseapp;package=net.bucketplace;end',
-      'c_1796642956166': 'intent://deeplink?viewType=1&viewUrl=/event/eventView/9005261111738#Intent;scheme=bgfcuk;package=com.bgfcu.membership;end',
+      'c_1796642956166': 'intent://deeplink?viewType=1&viewUrl=/event/eventView/9005261211793#Intent;scheme=bgfcuk;package=com.bgfcu.membership;end',
       'c_1796634747875': 'intent://open?screenId=LFNB0102003003&query=%7B%22evntId%22%3A%2210300180%22%7D#Intent;scheme=hanabank-oqf;package=com.hanabank.oqf;end',
       'c_1796630067997': 'intent://callWebView=CxUksFyjzB1jJAjCsazkOw%3D%3D%7C%7ClandingId%7CP0607PG001R#Intent;scheme=ispmobile;package=kvp.jjy.MispAndroid320;end',
       'c_kb_checkin': 'intent://call?cmd=move_to&id=web&url=/mquics?page=#Intent;scheme=kbbank;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;package=com.kbstar.kbbank;end',
@@ -3277,6 +3277,96 @@
       }
       localStorage.setItem(MIGRATE28_FLAG, '1');
     }
+
+    // v29: CU 출첵(c_1796642956166) 링크를 2027년 1월 이벤트(eventView/9005261211793) 직링으로 바꾼다.
+    // 기존 기기의 CU 출첵 링크만 바꾸고 이름·분류·설정·도장 기록·다른 앱 순서는 건드리지 않는다.
+    // 12월 링크(eventView/9005261111738)가 저장돼 있을 때만 바꾸고, 이미 새 링크거나 직접 바꾼 다른 링크는 그대로 둔다.
+    var MIGRATE29_FLAG = '__standalone_seeded_20270101_v29';
+    var MIGRATE29_OLD = '9005261111738';
+    var MIGRATE29_URL = 'intent://deeplink?viewType=1&viewUrl=/event/eventView/9005261211793#Intent;scheme=bgfcuk;package=com.bgfcu.membership;end';
+    var isOldCu29 = function(u) {
+      return typeof u === 'string' && u.indexOf(MIGRATE29_OLD) !== -1 && u !== MIGRATE29_URL;
+    };
+    if (!localStorage.getItem(MIGRATE29_FLAG)) {
+      try {
+        ['override_app:c_1796642956166', 'custom_app:c_1796642956166'].forEach(function(key) {
+          var raw = localStorage.getItem(key);
+          if (!raw) return;
+          try {
+            var obj = JSON.parse(raw);
+            if (obj && typeof obj === 'object' && isOldCu29(obj.url)) {
+              obj.url = MIGRATE29_URL;
+              localStorage.setItem(key, JSON.stringify(obj));
+            }
+          } catch (e29a) {}
+        });
+        var rawApps29 = localStorage.getItem('apps');
+        if (rawApps29 !== null) {
+          try {
+            var parsedApps29 = JSON.parse(rawApps29);
+            if (Array.isArray(parsedApps29)) {
+              var changed29 = false;
+              for (var i29 = 0; i29 < parsedApps29.length; i29++) {
+                var it29 = parsedApps29[i29];
+                if (it29 && typeof it29 === 'object' && isOldCu29(it29.url)) {
+                  it29.url = MIGRATE29_URL;
+                  changed29 = true;
+                }
+              }
+              if (changed29) localStorage.setItem('apps', JSON.stringify(parsedApps29));
+            }
+          } catch (e29b) {}
+        }
+      } catch (e) {
+        console.error('CU 2027-jan v29 migration error:', e);
+      }
+      localStorage.setItem(MIGRATE29_FLAG, '1');
+    }
+
+    // v30: 롯데온 출첵(lotteon) 링크를 2027년 1월 이벤트(eventDtl?evNo=E20261228026888) 직링으로 바꾼다.
+    // 기존 기기의 롯데온 링크만 바꾸고 이름·분류·설정·도장 기록·다른 앱 순서는 건드리지 않는다.
+    // 12월 링크(evNo=E20261127026541)가 저장돼 있을 때만 바꾸고, 이미 새 링크거나 직접 바꾼 다른 링크는 그대로 둔다.
+    var MIGRATE30_FLAG = '__standalone_seeded_20270101_v30';
+    var MIGRATE30_OLD = 'E20261127026541';
+    var MIGRATE30_URL = 'intent://webview?url=https%3A%2F%2Fwww.lotteon.com%2Fm%2Fevent%2Fattendancezone%2FeventDtl%3FevNo%3DE20261228026888%26dp_infw_cd%3DEVTE20261228026888%26mall_no%3D1%26ch_no%3D100279%26ch_dtl_no%3D1000777#Intent;scheme=onlotte;package=com.lotte;end';
+    var isOldLotteon30 = function(u) {
+      return typeof u === 'string' && u.indexOf(MIGRATE30_OLD) !== -1 && u !== MIGRATE30_URL;
+    };
+    if (!localStorage.getItem(MIGRATE30_FLAG)) {
+      try {
+        ['override_app:lotteon', 'custom_app:lotteon'].forEach(function(key) {
+          var raw = localStorage.getItem(key);
+          if (!raw) return;
+          try {
+            var obj = JSON.parse(raw);
+            if (obj && typeof obj === 'object' && isOldLotteon30(obj.url)) {
+              obj.url = MIGRATE30_URL;
+              localStorage.setItem(key, JSON.stringify(obj));
+            }
+          } catch (e30a) {}
+        });
+        var rawApps30 = localStorage.getItem('apps');
+        if (rawApps30 !== null) {
+          try {
+            var parsedApps30 = JSON.parse(rawApps30);
+            if (Array.isArray(parsedApps30)) {
+              var changed30 = false;
+              for (var i30 = 0; i30 < parsedApps30.length; i30++) {
+                var it30 = parsedApps30[i30];
+                if (it30 && typeof it30 === 'object' && isOldLotteon30(it30.url)) {
+                  it30.url = MIGRATE30_URL;
+                  changed30 = true;
+                }
+              }
+              if (changed30) localStorage.setItem('apps', JSON.stringify(parsedApps30));
+            }
+          } catch (e30b) {}
+        }
+      } catch (e) {
+        console.error('Lotteon 2027-jan v30 migration error:', e);
+      }
+      localStorage.setItem(MIGRATE30_FLAG, '1');
+    }
   } catch (e) {
     console.error('Seed error:', e);
   }
@@ -3327,7 +3417,7 @@
           <a class="seq-open-btn" data-seq-id="uplusone" href="intent://smsurl?url=%2Fbenefit-event%2Fongoing%2F82660#Intent;scheme=upapp;package=com.lguplus.mobile.cs;end">열기 ↗</a>
           <a class="seq-open-btn" data-seq-id="lgmembership" href="intent://?af_deeplink=true&amp;af_dp=onelink-emapp%3A%2F%2F&amp;af_xp=custom&amp;campaign=None&amp;deep_link_value=%2Findex.html%3Fwv%3Dhttps%3A%2F%2Fevent.ext.membership.lge.co.kr%2Flevelup-2027-jan&amp;media_source=Custom-experience_21_Aug_2024&amp;onelink_id=vF8T&amp;shortlink=7bmtbibt&amp;source_caller=ui#Intent;scheme=onelink-emapp;package=com.lge.lgemembership;end">열기 ↗</a>
           <a class="seq-open-btn" data-seq-id="lstamp" href="intent://webview?url=https%3A%2F%2Fwww.lotteon.com%2Fm%2Flotteplus%2Fstamp%2Fmain%3Ftype%3Dshare%26ch_no%3D100279%26ch_dtl_no%3D1044428#Intent;scheme=onlotte;package=com.lotte;end">열기 ↗</a>
-          <a class="seq-open-btn" data-seq-id="lotteon" href="intent://webview?url=https%3A%2F%2Fwww.lotteon.com%2Fm%2Fevent%2Fattendancezone%2FeventDtl%3FevNo%3DE20261127026541%26dp_infw_cd%3DEVTE20261127026541%26mall_no%3D1%26ch_no%3D100279%26ch_dtl_no%3D1044428#Intent;scheme=onlotte;package=com.lotte;end">열기 ↗</a>
+          <a class="seq-open-btn" data-seq-id="lotteon" href="intent://webview?url=https%3A%2F%2Fwww.lotteon.com%2Fm%2Fevent%2Fattendancezone%2FeventDtl%3FevNo%3DE20261228026888%26dp_infw_cd%3DEVTE20261228026888%26mall_no%3D1%26ch_no%3D100279%26ch_dtl_no%3D1000777#Intent;scheme=onlotte;package=com.lotte;end">열기 ↗</a>
           <a class="seq-open-btn" data-seq-id="emart" href="intent://open_main_webpage/?link=https://eapp.emart.com/event/detail/emartAttendanceImprove202701.do?trcknCode=share_banner#Intent;scheme=emart-today;package=com.emart.today;S.browser_fallback_url=https%3A%2F%2Feapp.emart.com%2Fevent%2Fdetail%2FemartAttendanceImprove202701.do%3FtrcknCode%3Dshare_banner;end">열기 ↗</a>
           <a class="seq-open-btn" data-seq-id="ohouse" href="intent://ohou.se/offerwall?path=/luckycheck#Intent;scheme=ohouseapp;package=net.bucketplace;end">열기 ↗</a>
           <a class="seq-open-btn" data-seq-id="cu" href="https://play.google.com/store/apps/details?id=com.bgfcu.membership">열기 ↗</a>
@@ -3351,7 +3441,7 @@
           <a class="seq-open-btn" data-seq-id="c_1796635113647" href="intent://call?cmd=move_to&amp;id=web&amp;url=/mquics?page=D016648#Intent;scheme=kbbank;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;package=com.kbstar.kbbank;end">열기 ↗</a>
           <a class="seq-open-btn" data-seq-id="c_1796635137979" href="intent://ohou.se/ogarden?referral_code=ZRyS1a7D&amp;link_source=friend#Intent;scheme=ohouseapp;package=net.bucketplace;end">열기 ↗</a>
           <a class="seq-open-btn" data-seq-id="c_1796636107486" href="intent://VU0001R0001F01?pid=GO0404S0001F01#Intent;scheme=shinhansol;package=com.shinhan.sbanking;end">열기 ↗</a>
-          <a class="seq-open-btn" data-seq-id="c_1796642956166" href="intent://deeplink?viewType=1&amp;viewUrl=/event/eventView/9005261111738#Intent;scheme=bgfcuk;package=com.bgfcu.membership;end">열기 ↗</a>
+          <a class="seq-open-btn" data-seq-id="c_1796642956166" href="intent://deeplink?viewType=1&amp;viewUrl=/event/eventView/9005261211793#Intent;scheme=bgfcuk;package=com.bgfcu.membership;end">열기 ↗</a>
           <a class="seq-open-btn" data-seq-id="c_1796712310802" href="intent://epost.link#Intent;scheme=com.epost.link://epost.link?starturl={&quot;sendData&quot;:%7B%22encType%22%3A%222%22%2C%22data%22%3A%22JTdCJTIyZG9tYWluJTIyJTNBJTIyaHR0cHMlM0ElMkYlMkZtLmVwb3N0YmFuay5nby5rciUyMiUyQyUyMnVybCUyMiUzQSUyMiUyRkVURVZETTAwQVMuZG8lMjIlMkMlMjJwYXJhbXMlMjIlM0ElN0IlMjJldmV0SWQlMjIlM0ElMjI2MjIlMjIlN0QlMkMlMjJtZXRob2QlMjIlM0ElMjJnZXQlMjIlMkMlMjJ0ZXN0JTIyJTNBJTdCJTdEJTdE%22%7D};package=com.epost.psf.sdsi;end">열기 ↗</a>
           <a class="seq-open-btn" data-seq-id="c_cherrywalk" href="intent://public/andRed?url=%2F#Intent;scheme=cherry;package=net.e4net.cherry.e4netflavor;end">열기 ↗</a>
           <a class="seq-open-btn" data-seq-id="c_samsungfire_lounge" href="intent://chac?url=/care/mobile/service/dock/myHome/?returnYn=Y#Intent;scheme=samsungfirechac;package=sam.myanycar.samsungFire;end">열기 ↗</a>
@@ -3465,7 +3555,7 @@
         </div>
         <div class="card-meta">
           <span class="month-cnt">이달 0일</span>
-          <a class="open-link" href="intent://webview?url=https%3A%2F%2Fwww.lotteon.com%2Fm%2Fevent%2Fattendancezone%2FeventDtl%3FevNo%3DE20261127026541%26dp_infw_cd%3DEVTE20261127026541%26mall_no%3D1%26ch_no%3D100279%26ch_dtl_no%3D1044428#Intent;scheme=onlotte;package=com.lotte;end">열기 ↗</a>
+          <a class="open-link" href="intent://webview?url=https%3A%2F%2Fwww.lotteon.com%2Fm%2Fevent%2Fattendancezone%2FeventDtl%3FevNo%3DE20261228026888%26dp_infw_cd%3DEVTE20261228026888%26mall_no%3D1%26ch_no%3D100279%26ch_dtl_no%3D1000777#Intent;scheme=onlotte;package=com.lotte;end">열기 ↗</a>
         </div>
         <svg class="stamp" viewBox="0 0 40 40" fill="none">
           <circle cx="20" cy="20" r="17" stroke="currentColor" stroke-width="2.5" stroke-dasharray="3 2"/>
@@ -3801,7 +3891,7 @@
         </div>
         <div class="card-meta">
           <span class="month-cnt">이달 0일</span>
-          <a class="open-link" href="intent://deeplink?viewType=1&amp;viewUrl=/event/eventView/9005261111738#Intent;scheme=bgfcuk;package=com.bgfcu.membership;end">열기 ↗</a>
+          <a class="open-link" href="intent://deeplink?viewType=1&amp;viewUrl=/event/eventView/9005261211793#Intent;scheme=bgfcuk;package=com.bgfcu.membership;end">열기 ↗</a>
         </div>
         <svg class="stamp" viewBox="0 0 40 40" fill="none">
           <circle cx="20" cy="20" r="17" stroke="currentColor" stroke-width="2.5" stroke-dasharray="3 2"/>
@@ -4213,7 +4303,7 @@
       { id: 'uplusone', name: '유플러스원', cat: '출석체크', url: 'intent://smsurl?url=%2Fbenefit-event%2Fongoing%2F82660#Intent;scheme=upapp;package=com.lguplus.mobile.cs;end' },
       { id: 'lgmembership', name: '엘지멤버십', cat: '출석체크', url: 'intent://?af_deeplink=true&af_dp=onelink-emapp%3A%2F%2F&af_xp=custom&campaign=None&deep_link_value=%2Findex.html%3Fwv%3Dhttps%3A%2F%2Fevent.ext.membership.lge.co.kr%2Flevelup-2027-jan&media_source=Custom-experience_21_Aug_2024&onelink_id=vF8T&shortlink=7bmtbibt&source_caller=ui#Intent;scheme=onelink-emapp;package=com.lge.lgemembership;end' },
       { id: 'lstamp', name: '롯데온 엘스탬프', cat: '출석체크', url: 'intent://webview?url=https%3A%2F%2Fwww.lotteon.com%2Fm%2Flotteplus%2Fstamp%2Fmain%3Ftype%3Dshare%26ch_no%3D100279%26ch_dtl_no%3D1044428#Intent;scheme=onlotte;package=com.lotte;end' },
-      { id: 'lotteon', name: '롯데온 출첵', cat: '출석체크', url: 'intent://webview?url=https%3A%2F%2Fwww.lotteon.com%2Fm%2Fevent%2Fattendancezone%2FeventDtl%3FevNo%3DE20261127026541%26dp_infw_cd%3DEVTE20261127026541%26mall_no%3D1%26ch_no%3D100279%26ch_dtl_no%3D1044428#Intent;scheme=onlotte;package=com.lotte;end' },
+      { id: 'lotteon', name: '롯데온 출첵', cat: '출석체크', url: 'intent://webview?url=https%3A%2F%2Fwww.lotteon.com%2Fm%2Fevent%2Fattendancezone%2FeventDtl%3FevNo%3DE20261228026888%26dp_infw_cd%3DEVTE20261228026888%26mall_no%3D1%26ch_no%3D100279%26ch_dtl_no%3D1000777#Intent;scheme=onlotte;package=com.lotte;end' },
       { id: 'emart', name: '이마트', cat: '출석체크', url: 'intent://open_main_webpage/?link=https://eapp.emart.com/event/detail/emartAttendanceImprove202701.do?trcknCode=share_banner#Intent;scheme=emart-today;package=com.emart.today;S.browser_fallback_url=https%3A%2F%2Feapp.emart.com%2Fevent%2Fdetail%2FemartAttendanceImprove202701.do%3FtrcknCode%3Dshare_banner;end' },
       { id: 'ohouse', name: '오늘의집', cat: '출석체크', url: 'intent://ohou.se/offerwall?path=/luckycheck#Intent;scheme=ohouseapp;package=net.bucketplace;end' },
       { id: 'cu', name: '씨유(포켓CU)', cat: '출석체크', url: 'https://play.google.com/store/apps/details?id=com.bgfcu.membership' },
@@ -4237,7 +4327,7 @@
       { id: 'c_1796635113647', name: 'KB 머니트리', cat: '키우기', url: 'intent://call?cmd=move_to&id=web&url=/mquics?page=D016648#Intent;scheme=kbbank;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;package=com.kbstar.kbbank;end' },
       { id: 'c_1796635137979', name: '오늘의가든', cat: '키우기', url: 'intent://ohou.se/ogarden?referral_code=ZRyS1a7D&link_source=friend#Intent;scheme=ohouseapp;package=net.bucketplace;end' },
       { id: 'c_1796636107486', name: 'SOL 처음크루', cat: '필수!!리워드', url: 'intent://VU0001R0001F01?pid=GO0404S0001F01#Intent;scheme=shinhansol;package=com.shinhan.sbanking;end' },
-      { id: 'c_1796642956166', name: 'CU 출첵', cat: '출석체크', url: 'intent://deeplink?viewType=1&viewUrl=/event/eventView/9005261111738#Intent;scheme=bgfcuk;package=com.bgfcu.membership;end' },
+      { id: 'c_1796642956166', name: 'CU 출첵', cat: '출석체크', url: 'intent://deeplink?viewType=1&viewUrl=/event/eventView/9005261211793#Intent;scheme=bgfcuk;package=com.bgfcu.membership;end' },
       { id: 'c_1796712310802', name: '우체국뱅킹', cat: '출석체크', url: 'intent://epost.link#Intent;scheme=com.epost.link://epost.link?starturl={"sendData":%7B%22encType%22%3A%222%22%2C%22data%22%3A%22JTdCJTIyZG9tYWluJTIyJTNBJTIyaHR0cHMlM0ElMkYlMkZtLmVwb3N0YmFuay5nby5rciUyMiUyQyUyMnVybCUyMiUzQSUyMiUyRkVURVZETTAwQVMuZG8lMjIlMkMlMjJwYXJhbXMlMjIlM0ElN0IlMjJldmV0SWQlMjIlM0ElMjI2MjIlMjIlN0QlMkMlMjJtZXRob2QlMjIlM0ElMjJnZXQlMjIlMkMlMjJ0ZXN0JTIyJTNBJTdCJTdEJTdE%22%7D};package=com.epost.psf.sdsi;end' },
       { id: 'c_cherrywalk', name: '체리워크', cat: '출석체크', url: 'intent://public/andRed?url=%2F#Intent;scheme=cherry;package=net.e4net.cherry.e4netflavor;end' },
       { id: 'c_samsungfire_lounge', name: '삼성화재 라운지', cat: '출석체크', url: 'intent://chac?url=/care/mobile/service/dock/myHome/?returnYn=Y#Intent;scheme=samsungfirechac;package=sam.myanycar.samsungFire;end' },
