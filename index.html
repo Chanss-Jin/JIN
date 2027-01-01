@@ -1008,6 +1008,91 @@
       align-items: center;
     }
 
+    /* 🚶 걷기 · ✅ 출석체크 상단 섹터 */
+    .sector {
+      margin-bottom: 16px;
+      min-width: 0;
+    }
+
+    .sector-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin: 0 2px 8px;
+      min-width: 0;
+    }
+
+    .sector-title {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+      font-size: 15px;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+      color: var(--ink);
+    }
+
+    .sector-count {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--muted);
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      padding: 1px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .sector-count.all-done {
+      color: var(--done-ink);
+      background: var(--done-bg);
+      border-color: var(--done-border);
+    }
+
+    .sector-toggle {
+      flex-shrink: 0;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .sector-toggle:active {
+      background: var(--surface-2);
+    }
+
+    #walkSector .steps-card {
+      margin-bottom: 0;
+    }
+
+    .sector-head-other {
+      margin: 2px 2px 8px;
+    }
+
+    .sector-head-other .sector-title {
+      flex: 1;
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--muted);
+    }
+
+    .sector-head-other .sector-title::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: var(--border);
+      margin-left: 4px;
+    }
+
     .steps-card {
       background: var(--card);
       border: 1.5px solid var(--border);
@@ -3651,6 +3736,65 @@
       <a class="sync-btn" href="prompt:출석체크 보드에 새로 넣거나 바꾼 링크를 열리게 반영해 줘">링크 반영하기 ↗</a>
     </div>
 
+    <section class="sector" id="walkSector">
+      <div class="sector-head">
+        <div class="sector-title">🚶 걷기</div>
+      </div>
+    <section class="steps-card" id="stepsCard">
+      <div class="steps-head">
+        <div class="steps-title">🚶 오늘 걸음수 리워드 <span class="steps-month" id="stepsRatio"></span></div>
+        <div class="steps-month" id="stepsMonthCnt">이달 0일</div>
+      </div>
+      <div class="steps-sub-list" id="stepsSubList"></div>
+      <div class="sync-banner" id="stepsSyncBanner" style="margin-bottom: 10px;">
+        <span>새로 넣거나 바꾼 걸음수 링크는 아래 버튼을 눌러야 바로 열려요.</span>
+        <a class="sync-btn" href="prompt:걸음수 리워드에 새로 넣거나 바꾼 링크를 열리게 반영해 줘">링크 반영하기 ↗</a>
+      </div>
+      <div id="staticStepAnchors" style="display:none;">
+        <a href="intent://call?cmd=move_to&amp;id=web&amp;url=/mquics?page=D019873&amp;urlparam=#Intent;scheme=kbbank;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;package=com.kbstar.kbbank;end">KB</a>
+        <a href="intent://adbrix?GNB=3000#Intent;scheme=monimoapp;package=net.ib.android.smcard;end">모니모 걷기</a>
+        <a href="seoulhealthcare://startApp">손목닥터9988</a>
+        <a href="https://s.kbanknow.com/itNlF7d">케이뱅크</a>
+      </div>
+      <div class="steps-body" id="stepsToggleBtn" role="button" tabindex="0">
+        <div>
+          <div class="steps-check-title" id="stepsCheckTitle">만보기 · 걸음수 목표 체크</div>
+          <div class="steps-check-sub" id="stepsCheckSub">아래에 리워드 앱을 추가할 수도 있어요</div>
+        </div>
+        <span class="steps-badge" id="stepsBadge">미완료</span>
+      </div>
+      <form class="steps-add-row" id="stepsAddForm">
+        <input type="text" class="steps-add-input" id="stepsNewName" placeholder="걸음수 앱 추가 (예: 토스 만보기)" maxlength="24" />
+        <button type="submit" class="steps-add-btn">+ 추가</button>
+        <input type="text" class="steps-add-input steps-add-url" id="stepsNewUrl" placeholder="바로가기 링크 (선택, https://...)" />
+      </form>
+      <div class="steps-alarm-row">
+        <label class="steps-alarm-left" for="stepsAlarmTime">
+          <span>🔔 밤 알림</span>
+          <input type="time" class="steps-alarm-input" id="stepsAlarmTime" value="22:00" />
+        </label>
+        <a class="steps-sync-link" id="stepsSyncLink" href="prompt:출석체크 보드의 걸음수 밤 알림 시간 변경 반영해 줘.">알림 시간 반영 ↗</a>
+        <button type="button" class="steps-test-btn" id="stepsTestNotifBtn">🔔 알림 테스트</button>
+      </div>
+    </section>
+    </section>
+
+    <section class="sector" id="checkinSector">
+      <div class="sector-head">
+        <div class="sector-title">✅ 출석체크 <span class="sector-count" id="checkinCount">0 / 0</span></div>
+        <button type="button" class="sector-toggle" id="checkinToggle" aria-expanded="true">접기 ▴</button>
+      </div>
+      <div class="sector-body" id="checkinBody">
+        <div class="grid" id="checkinGrid">
+          <div class="empty-msg" id="checkinEmpty" style="display: none;"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="sector" id="otherSector">
+      <div class="sector-head sector-head-other" id="otherSectorHead">
+        <div class="sector-title">그 외</div>
+      </div>
     <section class="grid" id="grid">
       <div class="card" data-id="tmembership">
         <div>
@@ -4311,6 +4455,7 @@
         </svg>
       </div>
       <div class="empty-msg" id="emptyMsg" style="display: none;"></div>
+      </section>
     </section>
 
     <section class="resting-apps" id="restingAppsSection" style="display: none;">
@@ -4322,44 +4467,6 @@
         <div class="resting-apps-note" id="restingAppsNote" style="display: none;"></div>
         <div class="resting-apps-grid" id="restingAppsGrid"></div>
         <div class="resting-apps-list" id="restingAppsList"></div>
-      </div>
-    </section>
-
-    <section class="steps-card" id="stepsCard">
-      <div class="steps-head">
-        <div class="steps-title">🚶 오늘 걸음수 리워드 <span class="steps-month" id="stepsRatio"></span></div>
-        <div class="steps-month" id="stepsMonthCnt">이달 0일</div>
-      </div>
-      <div class="steps-sub-list" id="stepsSubList"></div>
-      <div class="sync-banner" id="stepsSyncBanner" style="margin-bottom: 10px;">
-        <span>새로 넣거나 바꾼 걸음수 링크는 아래 버튼을 눌러야 바로 열려요.</span>
-        <a class="sync-btn" href="prompt:걸음수 리워드에 새로 넣거나 바꾼 링크를 열리게 반영해 줘">링크 반영하기 ↗</a>
-      </div>
-      <div id="staticStepAnchors" style="display:none;">
-        <a href="intent://call?cmd=move_to&amp;id=web&amp;url=/mquics?page=D019873&amp;urlparam=#Intent;scheme=kbbank;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;package=com.kbstar.kbbank;end">KB</a>
-        <a href="intent://adbrix?GNB=3000#Intent;scheme=monimoapp;package=net.ib.android.smcard;end">모니모 걷기</a>
-        <a href="seoulhealthcare://startApp">손목닥터9988</a>
-        <a href="https://s.kbanknow.com/itNlF7d">케이뱅크</a>
-      </div>
-      <div class="steps-body" id="stepsToggleBtn" role="button" tabindex="0">
-        <div>
-          <div class="steps-check-title" id="stepsCheckTitle">만보기 · 걸음수 목표 체크</div>
-          <div class="steps-check-sub" id="stepsCheckSub">아래에 리워드 앱을 추가할 수도 있어요</div>
-        </div>
-        <span class="steps-badge" id="stepsBadge">미완료</span>
-      </div>
-      <form class="steps-add-row" id="stepsAddForm">
-        <input type="text" class="steps-add-input" id="stepsNewName" placeholder="걸음수 앱 추가 (예: 토스 만보기)" maxlength="24" />
-        <button type="submit" class="steps-add-btn">+ 추가</button>
-        <input type="text" class="steps-add-input steps-add-url" id="stepsNewUrl" placeholder="바로가기 링크 (선택, https://...)" />
-      </form>
-      <div class="steps-alarm-row">
-        <label class="steps-alarm-left" for="stepsAlarmTime">
-          <span>🔔 밤 알림</span>
-          <input type="time" class="steps-alarm-input" id="stepsAlarmTime" value="22:00" />
-        </label>
-        <a class="steps-sync-link" id="stepsSyncLink" href="prompt:출석체크 보드의 걸음수 밤 알림 시간 변경 반영해 줘.">알림 시간 반영 ↗</a>
-        <button type="button" class="steps-test-btn" id="stepsTestNotifBtn">🔔 알림 테스트</button>
       </div>
     </section>
 
@@ -4859,6 +4966,8 @@
     // 평일 전용 앱은 render()가 이 섹션의 그리드(#restingAppsGrid)에 카드로 그리고,
     // 주 1회·10일 구간 완료 앱은 아래 목록(#restingAppsList)에 행으로 그린다.
     let restingOpen = false;
+    // ✅ 출석체크 섹터 접기/펼치기 (기본 펼침)
+    let checkinSectorOpen = true;
 
     function addDaysToDateStr(dateStr, days) {
       const p = String(dateStr).slice(0, 10).split('-').map(Number);
@@ -5743,8 +5852,11 @@
 
       const grid = document.getElementById('grid');
       const restGrid = document.getElementById('restingAppsGrid');
+      const checkinGrid = document.getElementById('checkinGrid');
+      const checkinEmpty = document.getElementById('checkinEmpty');
       const emptyMsg = document.getElementById('emptyMsg');
       grid.classList.toggle('reorder-mode', reorderMode);
+      if (checkinGrid) checkinGrid.classList.toggle('reorder-mode', reorderMode);
       const orderToggleBtn = document.getElementById('orderToggle');
       if (orderToggleBtn) {
         orderToggleBtn.classList.toggle('active', reorderMode);
@@ -5754,6 +5866,7 @@
       // Remove only dynamically added custom cards; keep static cards & their <a> nodes intact
       grid.querySelectorAll('.card[data-custom="1"]').forEach(el => el.remove());
       if (restGrid) restGrid.querySelectorAll('.card[data-custom="1"]').forEach(el => el.remove());
+      if (checkinGrid) checkinGrid.querySelectorAll('.card[data-custom="1"]').forEach(el => el.remove());
 
       const defMap = new Map(DEFAULT_APPS.map(d => [d.id, d]));
       const visibleIds = new Set(apps.map(a => a.id));
@@ -5765,10 +5878,19 @@
       });
 
       let visibleCount = 0;
+      let checkinVisibleCount = 0;
+      let otherVisibleCount = 0;
+      let checkinTotal = 0;
+      let checkinDone = 0;
 
       apps.forEach(app => {
         const isRestToday = isRestHiddenToday(app);
         const done = isDone(todayStr, app.id);
+        const isCheckinApp = app.cat === '출석체크';
+        if (!isRestToday && isCheckinApp) {
+          checkinTotal++;
+          if (done) checkinDone++;
+        }
         const matchStatus =
           currentFilter === 'all' ||
           (currentFilter === 'todo' && !done) ||
@@ -5786,7 +5908,11 @@
 
         if (card) {
           card.style.display = (isRestToday || show) ? '' : 'none';
-          if (show) visibleCount++;
+          if (show) {
+            visibleCount++;
+            if (isCheckinApp) checkinVisibleCount++;
+            else otherVisibleCount++;
+          }
 
           card.classList.toggle('done', done);
           card.classList.toggle('time-locked', locked);
@@ -5811,12 +5937,18 @@
           ensureOrderBtns(card, app.id);
           if (isRestToday && restGrid) {
             restGrid.appendChild(card);
+          } else if (isCheckinApp && checkinGrid) {
+            checkinGrid.appendChild(card);
           } else {
             grid.appendChild(card);
           }
         } else {
           if (!isRestToday && !show) return;
-          if (show) visibleCount++;
+          if (show) {
+            visibleCount++;
+            if (isCheckinApp) checkinVisibleCount++;
+            else otherVisibleCount++;
+          }
 
           card = document.createElement('div');
           card.className = `card${done ? ' done' : ''}${locked ? ' time-locked' : ''}`;
@@ -5844,6 +5976,8 @@
           bindCardEvents(card, app.id);
           if (isRestToday && restGrid) {
             restGrid.appendChild(card);
+          } else if (isCheckinApp && checkinGrid) {
+            checkinGrid.appendChild(card);
           } else {
             grid.appendChild(card);
           }
@@ -5851,8 +5985,46 @@
       });
 
       grid.appendChild(emptyMsg);
+      if (checkinGrid && checkinEmpty) checkinGrid.appendChild(checkinEmpty);
 
-      if (visibleCount === 0) {
+      // 상단 섹터(🚶 걷기 · ✅ 출석체크 · 그 외) 표시와 개수 갱신
+      const walkSector = document.getElementById('walkSector');
+      const checkinSector = document.getElementById('checkinSector');
+      const otherSector = document.getElementById('otherSector');
+      const otherSectorHead = document.getElementById('otherSectorHead');
+      const checkinBody = document.getElementById('checkinBody');
+      const checkinCount = document.getElementById('checkinCount');
+      const checkinToggle = document.getElementById('checkinToggle');
+      const showWalkSector = currentCatFilter === 'all';
+      const showCheckinSector = currentCatFilter === 'all' || currentCatFilter === '출석체크';
+      const hideCheckinSector = !showCheckinSector || (currentCatFilter === 'all' && checkinTotal === 0);
+      const hideOtherSector = currentCatFilter === '출석체크';
+
+      if (walkSector) walkSector.style.display = showWalkSector ? '' : 'none';
+      if (checkinSector) checkinSector.style.display = hideCheckinSector ? 'none' : '';
+      if (checkinBody) checkinBody.style.display = checkinSectorOpen ? '' : 'none';
+      if (checkinCount) {
+        checkinCount.textContent = `${checkinDone} / ${checkinTotal}`;
+        checkinCount.classList.toggle('all-done', checkinTotal > 0 && checkinDone === checkinTotal);
+      }
+      if (checkinToggle) {
+        checkinToggle.textContent = checkinSectorOpen ? '접기 ▴' : '펼치기 ▾';
+        checkinToggle.setAttribute('aria-expanded', checkinSectorOpen ? 'true' : 'false');
+      }
+      if (checkinEmpty) {
+        if (!hideCheckinSector && checkinVisibleCount === 0) {
+          checkinEmpty.style.display = '';
+          checkinEmpty.textContent = currentFilter === 'todo'
+            ? '오늘 출석체크를 전부 끝냈어요! 🎉'
+            : (currentFilter === 'done' ? '아직 완료한 출석체크가 없어요.' : '표시할 출석체크 앱이 없어요.');
+        } else {
+          checkinEmpty.style.display = 'none';
+        }
+      }
+      if (otherSector) otherSector.style.display = hideOtherSector ? 'none' : '';
+      if (otherSectorHead) otherSectorHead.style.display = currentCatFilter === 'all' ? '' : 'none';
+
+      if (otherVisibleCount === 0 && !hideOtherSector) {
         emptyMsg.style.display = '';
         emptyMsg.textContent = currentFilter === 'todo'
           ? '오늘 출석체크를 전부 끝냈어요! 🎉'
@@ -6218,7 +6390,7 @@
       const clearDragUI = () => {
         card.classList.remove('drag-ready');
         document.body.classList.remove('dragging-card');
-        document.querySelectorAll('#grid .card.drag-over').forEach(el => el.classList.remove('drag-over'));
+        document.querySelectorAll('#grid .card.drag-over, #checkinGrid .card.drag-over').forEach(el => el.classList.remove('drag-over'));
       };
 
       const findTargetCard = (x, y) => {
@@ -6226,7 +6398,7 @@
         card.style.pointerEvents = 'none';
         const el = document.elementFromPoint(x, y);
         card.style.pointerEvents = prevPE;
-        return el ? el.closest('#grid .card[data-id]') : null;
+        return el ? el.closest('#grid .card[data-id], #checkinGrid .card[data-id]') : null;
       };
 
       const startHold = (x, y) => {
@@ -6257,7 +6429,7 @@
         }
         if (preventFn) preventFn();
         if (dist > 8) didDrag = true;
-        document.querySelectorAll('#grid .card.drag-over').forEach(el => el.classList.remove('drag-over'));
+        document.querySelectorAll('#grid .card.drag-over, #checkinGrid .card.drag-over').forEach(el => el.classList.remove('drag-over'));
         const target = findTargetCard(x, y);
         if (target && target.dataset.id && target.dataset.id !== appId) {
           target.classList.add('drag-over');
@@ -6340,7 +6512,7 @@
       });
     }
 
-    document.querySelectorAll('#grid .card[data-id]').forEach(card => {
+    document.querySelectorAll('#grid .card[data-id], #checkinGrid .card[data-id]').forEach(card => {
       bindCardEvents(card, card.dataset.id);
     });
 
@@ -6422,6 +6594,14 @@
       restingAppsToggle.addEventListener('click', () => {
         restingOpen = !restingOpen;
         renderRestingApps();
+      });
+    }
+
+    const checkinSectorToggle = document.getElementById('checkinToggle');
+    if (checkinSectorToggle) {
+      checkinSectorToggle.addEventListener('click', () => {
+        checkinSectorOpen = !checkinSectorOpen;
+        render();
       });
     }
 
