@@ -3485,6 +3485,48 @@
       }
       localStorage.setItem(MIGRATE32_FLAG, '1');
     }
+
+    // v33: SOL 코스피종가(supersol)를 KRX 휴장일(평일 공휴일·대체공휴일·연말 휴장일)에도 숨긴다.
+    // supersol의 hideOnKrHolidays 설정만 켜고 이름·분류·url·weekdayOnly·openTime·도장 기록·
+    // 다른 앱 설정과 순서는 건드리지 않는다. 이미 false/true로 직접 정해 둔 값은 그대로 존중한다.
+    var MIGRATE33_FLAG = '__standalone_seeded_20270101_v33';
+    var MIGRATE33_ID = 'supersol';
+    if (!localStorage.getItem(MIGRATE33_FLAG)) {
+      try {
+        ['override_app:' + MIGRATE33_ID, 'custom_app:' + MIGRATE33_ID].forEach(function(key) {
+          var raw = localStorage.getItem(key);
+          if (!raw) return;
+          try {
+            var obj = JSON.parse(raw);
+            if (obj && typeof obj === 'object' && typeof obj.hideOnKrHolidays !== 'boolean') {
+              obj.hideOnKrHolidays = true;
+              localStorage.setItem(key, JSON.stringify(obj));
+            }
+          } catch (e33a) {}
+        });
+        var rawApps33 = localStorage.getItem('apps');
+        if (rawApps33 !== null) {
+          try {
+            var parsedApps33 = JSON.parse(rawApps33);
+            if (Array.isArray(parsedApps33)) {
+              var changed33 = false;
+              for (var i33 = 0; i33 < parsedApps33.length; i33++) {
+                var it33 = parsedApps33[i33];
+                if (!it33 || typeof it33 !== 'object') continue;
+                if (it33.id === MIGRATE33_ID && typeof it33.hideOnKrHolidays !== 'boolean') {
+                  it33.hideOnKrHolidays = true;
+                  changed33 = true;
+                }
+              }
+              if (changed33) localStorage.setItem('apps', JSON.stringify(parsedApps33));
+            }
+          } catch (e33b) {}
+        }
+      } catch (e) {
+        console.error('Supersol KRX holiday v33 migration error:', e);
+      }
+      localStorage.setItem(MIGRATE33_FLAG, '1');
+    }
   } catch (e) {
     console.error('Seed error:', e);
   }
@@ -4836,6 +4878,94 @@
       return dow === 0 || dow === 6;
     }
 
+    // ── 🇰🇷 KRX(한국거래소) 휴장일 목록 ─────────────────────────────
+    // SOL 코스피종가(supersol, hideOnKrHolidays)처럼 증시 영업일에만 참여할 수 있는 앱을
+    // 주말은 물론 공휴일·대체공휴일·KRX 연말 휴장일에도 보드에서 숨기기 위한 날짜(KST YYYY-MM-DD).
+    // 2027년: 우주항공청 「2027년 월력요항」(2026-06-29 발표)의 공휴일·대체공휴일 +
+    //   한국거래소 휴장 규정(관공서 공휴일, 노동절 5/1, 12/31 연말 휴장일) → 주말 포함 25일,
+    //   평일 휴장 16일(1/1, 2/8, 2/9, 3/1, 5/3, 5/5, 5/13, 7/19, 8/16, 9/14~16, 10/4, 10/11, 12/27, 12/31).
+    // 2028년: 한국천문연구원 잠정 달력자료(2026-06-30)와 KRX 규정 기준(2027년 6월 월력요항 발표 전이라
+    //   임시공휴일 등으로 바뀔 수 있음). 국회의원선거일 4/12 포함, 12/31(일) 대신 직전 거래일 12/29 연말 휴장.
+    var KRX_HOLIDAYS_2027 = [
+      '2027-01-01',
+      '2027-02-06', '2027-02-07', '2027-02-08', '2027-02-09',
+      '2027-03-01',
+      '2027-05-01', '2027-05-03',
+      '2027-05-05',
+      '2027-05-13',
+      '2027-06-06',
+      '2027-07-17', '2027-07-19',
+      '2027-08-15', '2027-08-16',
+      '2027-09-14', '2027-09-15', '2027-09-16',
+      '2027-10-03', '2027-10-04',
+      '2027-10-09', '2027-10-11',
+      '2027-12-25', '2027-12-27',
+      '2027-12-31'
+    ];
+    var KRX_HOLIDAYS_2028 = [
+      '2028-01-01',
+      '2028-01-26', '2028-01-27', '2028-01-28',
+      '2028-03-01',
+      '2028-04-12',
+      '2028-05-01', '2028-05-02', '2028-05-05',
+      '2028-06-06',
+      '2028-07-17',
+      '2028-08-15',
+      '2028-10-02', '2028-10-03', '2028-10-04', '2028-10-05',
+      '2028-10-09',
+      '2028-12-25',
+      '2028-12-29'
+    ];
+    // KRX 휴장일 숨김 기본 대상(기본 앱). override_app에 hideOnKrHolidays:false가 있으면 끈 것으로 존중한다.
+    var KRX_HOLIDAY_HIDE_DEFAULT = { supersol: true };
+
+    function isKrxHolidayDateStr(dateStr) {
+      const ds = String(dateStr || getKstDateStr()).slice(0, 10);
+      return KRX_HOLIDAYS_2027.indexOf(ds) !== -1 || KRX_HOLIDAYS_2028.indexOf(ds) !== -1;
+    }
+
+    function appHidesOnKrHolidays(app) {
+      if (!app) return false;
+      if (app.hideOnKrHolidays === false) return false;
+      if (app.hideOnKrHolidays === true) return true;
+      return !!KRX_HOLIDAY_HIDE_DEFAULT[app.id];
+    }
+
+    // 주말(토·일) 또는 KRX 휴장일이면 증시가 쉬는 날(true).
+    function isMarketClosed(dateStr) {
+      const ds = String(dateStr || getKstDateStr()).slice(0, 10);
+      return isWeekendDateStr(ds) || isKrxHolidayDateStr(ds);
+    }
+
+    // dateStr 이후 처음 오는 거래일(주말·KRX 휴장일이 아닌 날)을 돌려준다.
+    function getNextMarketOpenDateStr(dateStr) {
+      let ds = String(dateStr || getKstDateStr()).slice(0, 10);
+      for (let i = 0; i < 30; i++) {
+        ds = addDaysToDateStr(ds, 1);
+        if (!isMarketClosed(ds)) return ds;
+      }
+      return ds;
+    }
+
+    // 이 앱을 dateStr에 '쉬는 앱'으로 보드에서 빼야 하는지:
+    // - weekdayOnly: 주말(토·일) 숨김(기존)
+    // - hideOnKrHolidays: KRX 휴장일(평일 공휴일·대체공휴일·연말 휴장일)에도 숨김(supersol)
+    function isRestHiddenOnDate(app, dateStr) {
+      if (!app) return false;
+      const ds = String(dateStr || getKstDateStr()).slice(0, 10);
+      if (isWeekendDateStr(ds) && app.weekdayOnly) return true;
+      if (isKrxHolidayDateStr(ds) && appHidesOnKrHolidays(app)) return true;
+      return false;
+    }
+
+    // 오늘 기준 같은 판정(보드의 isWeekend·todayStr 사용).
+    function isRestHiddenToday(app) {
+      if (!app) return false;
+      if (isWeekend && app.weekdayOnly) return true;
+      if (isKrxHolidayDateStr(todayStr) && appHidesOnKrHolidays(app)) return true;
+      return false;
+    }
+
     // 주말(토·일) 다음 복귀일 = 다음 주 월요일 (토 +2일, 일 +1일)
     function getNextMondayFromWeekend(dateStr) {
       const dow = getDateStrDow(dateStr);
@@ -4895,8 +5025,6 @@
     function getHiddenAppsInfo(dateStr) {
       const ds = String(dateStr || getKstDateStr()).slice(0, 10);
       const rows = [];
-      const weekend = isWeekendDateStr(ds);
-      const weekendNextMon = weekend ? getNextMondayFromWeekend(ds) : '';
       getMergedAppsForHiddenPanel().forEach(app => {
         // 직접 숨김·기간 만료는 날짜가 바뀌어도 다시 보이지 않으므로 패널에 넣지 않는다.
         if (localStorage.getItem(`hidden_app:${app.id}`) === '1') return;
@@ -4923,12 +5051,15 @@
           });
           return;
         }
-        // 평일 전용 앱은 주말(토·일)에만 보드에서 빠지고 다음 주 월요일에 다시 보인다.
-        if (weekend && app.weekdayOnly) {
+        // 평일 전용 앱은 주말(토·일)에, KRX 휴장일 숨김 앱은 증시 휴장일에 보드에서 빠지고
+        // 다음 거래일에 다시 보인다.
+        if (isRestHiddenOnDate(app, ds)) {
+          const nextOpen = getNextMarketOpenDateStr(ds);
+          const nextDow = ['일', '월', '화', '수', '목', '금', '토'][getDateStrDow(nextOpen)];
           rows.push({
             kind: 'weekday',
             app,
-            reason: `평일 전용 · ${formatMmDd(weekendNextMon)}(월) 복귀`,
+            reason: `평일 전용 · ${formatMmDd(nextOpen)}(${nextDow}) 복귀`,
             stamps: [],
           });
         }
@@ -4960,8 +5091,7 @@
     // getAllApps()와 같은 기준(직접 숨김·기간 만료·주 1회/10일 구간 완료 제외)을 쓴다.
     function getRestingWeekdayApps(dateStr) {
       const ds = String(dateStr || getKstDateStr()).slice(0, 10);
-      if (!isWeekendDateStr(ds)) return [];
-      return getAllApps().filter(a => a && a.weekdayOnly);
+      return getAllApps().filter(a => isRestHiddenOnDate(a, ds));
     }
 
     function renderRestingApps() {
@@ -4993,7 +5123,9 @@
       if (note) {
         if (weekdayApps.length) {
           note.style.display = '';
-          note.textContent = `평일 전용 · ${formatMmDd(getNextMondayFromWeekend(ds))}(월) 복귀`;
+          const nextOpen = getNextMarketOpenDateStr(ds);
+          const nextDow = ['일', '월', '화', '수', '목', '금', '토'][getDateStrDow(nextOpen)];
+          note.textContent = `평일 전용 · ${formatMmDd(nextOpen)}(${nextDow}) 복귀`;
         } else {
           note.style.display = 'none';
           note.textContent = '';
@@ -5189,6 +5321,9 @@
     function relayAppOpenableToday(app) {
       if (!app || !app.url || !String(app.url).trim()) return false;
       if (isWeekend && app.weekdayOnly) return false;
+      // KRX 휴장일 숨김 앱(supersol)은 휴장일에 릴레이 대상에서도 뺀다.
+      // (릴레이 블록만 떼어 쓰는 QuickJS 테스트에는 이 헬퍼가 없을 수 있어 존재할 때만 검사)
+      if (typeof isRestHiddenToday === 'function' && isRestHiddenToday(app)) return false;
       return true;
     }
 
@@ -5591,8 +5726,8 @@
       syncCategorySelects();
       renderCatBar();
       const apps = getOrderedApps();
-      const activeApps = isWeekend ? apps.filter(a => !a.weekdayOnly) : apps;
-      const restApps = isWeekend ? apps.filter(a => a.weekdayOnly) : [];
+      const activeApps = apps.filter(a => !isRestHiddenToday(a));
+      const restApps = apps.filter(a => isRestHiddenToday(a));
       const doneCount = activeApps.filter(a => isDone(todayStr, a.id)).length;
       const total = activeApps.length;
       const pct = total ? Math.round((doneCount / total) * 100) : 0;
@@ -5632,7 +5767,7 @@
       let visibleCount = 0;
 
       apps.forEach(app => {
-        const isRestToday = isWeekend && !!app.weekdayOnly;
+        const isRestToday = isRestHiddenToday(app);
         const done = isDone(todayStr, app.id);
         const matchStatus =
           currentFilter === 'all' ||
@@ -5785,7 +5920,7 @@
 
       const queue = apps.filter(app => {
         if (!app.url) return false;
-        if (isWeekend && app.weekdayOnly) return false;
+        if (isRestHiddenToday(app)) return false;
         if (isDone(todayStr, app.id)) return false;
         if (isBeforeOpenTime(app.openTime)) return false;
         if (currentCatFilter !== 'all' && app.cat !== currentCatFilter) return false;
