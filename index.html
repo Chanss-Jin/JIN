@@ -181,6 +181,7 @@
       overflow-x: auto;
       min-width: 0;
       scrollbar-width: none;
+      overscroll-behavior-x: contain;
     }
     .tabs::-webkit-scrollbar { display: none; }
 
@@ -402,6 +403,9 @@
       scrollbar-width: none;
       margin-bottom: 12px;
       padding-bottom: 2px;
+      -webkit-overflow-scrolling: touch;
+      /* 카테고리 가로 스크롤이 끝에 닿아도 상위 페이저(앱테크↔걷기)로 넘어가지 않게 */
+      overscroll-behavior-x: contain;
     }
     .cat-bar::-webkit-scrollbar { display: none; }
 
@@ -1093,7 +1097,7 @@
       margin-left: 4px;
     }
 
-    /* 상단 분류 탭 (전체 / ✅ 출석체크 / 🚶 걷기) */
+    /* 상단 분류 탭 (✅ 앱테크 / 🚶 걷기) */
     .top-tabs {
       display: flex;
       gap: 6px;
@@ -1139,6 +1143,40 @@
         padding: 9px 2px;
         border-radius: 12px;
       }
+    }
+
+    /* ✅ 앱테크 ↔ 🚶 걷기 좌우 스크롤 페이저 */
+    .sector-pager {
+      display: flex;
+      align-items: flex-start;
+      width: 100%;
+      max-width: 100%;
+      min-width: 0;
+      overflow-x: auto;
+      overflow-y: hidden;
+      scroll-snap-type: x mandatory;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+      overscroll-behavior-x: contain;
+    }
+    .sector-pager::-webkit-scrollbar { display: none; }
+    .sector-pager.pager-locked {
+      /* 카드 순서 편집(드래그 정렬) 중에는 좌우 스와이프를 잠근다 */
+      overflow-x: hidden;
+      scroll-snap-type: none;
+      touch-action: pan-y;
+    }
+    .sector-panel {
+      flex: 0 0 100%;
+      min-width: 100%;
+      width: 100%;
+      max-width: 100%;
+      scroll-snap-align: start;
+      scroll-snap-stop: always;
+      min-height: 1px;
+    }
+    .sector-panel > :last-child {
+      margin-bottom: 0;
     }
 
     .steps-card {
@@ -3803,24 +3841,9 @@
     </section>
 
     <div class="top-tabs" id="topSectorTabs" role="tablist" aria-label="상단 분류">
-      <button type="button" class="top-tab active" data-top-tab="all" role="tab" aria-selected="true">전체</button>
-      <button type="button" class="top-tab" data-top-tab="checkin" role="tab" aria-selected="false">✅ 출석체크</button>
-      <button type="button" class="top-tab" data-top-tab="walk" role="tab" aria-selected="false">🚶 걷기</button>
+      <button type="button" class="top-tab active" data-top-tab="apptech" role="tab" aria-selected="true" aria-controls="panelApptech">✅ 앱테크</button>
+      <button type="button" class="top-tab" data-top-tab="walk" role="tab" aria-selected="false" aria-controls="panelWalk">🚶 걷기</button>
     </div>
-
-    <div class="controls">
-      <div class="tabs">
-        <button class="tab-btn active" data-filter="all">전체</button>
-        <button class="tab-btn" data-filter="todo">미완료</button>
-        <button class="tab-btn" data-filter="done">완료</button>
-      </div>
-      <div class="ctrl-right">
-        <button class="add-toggle" id="orderToggle">↕️ 순서</button>
-        <button class="add-toggle" id="addToggle">+ 앱 추가</button>
-      </div>
-    </div>
-
-    <div class="cat-bar" id="catBar"></div>
 
     <div class="seq-bar" id="seqBar">
       <div class="seq-sub-row">
@@ -3890,783 +3913,786 @@
       </div>
     </div>
 
-    <form class="add-box" id="addBox">
-      <input type="text" id="newName" placeholder="앱 이름 (예: 캐시워크)" maxlength="20" required />
-      <select id="newCat">
-        <option value="포인트">포인트</option>
-        <option value="쇼핑">쇼핑</option>
-        <option value="금융">금융</option>
-        <option value="통신">통신</option>
-        <option value="기타">기타</option>
-      </select>
-      <input type="url" id="newUrl" placeholder="링크 주소 (선택, https://...)" />
-      <select id="newSched">
-        <option value="daily">매일</option>
-        <option value="weekday">평일만 (월~금)</option>
-      </select>
-      <button type="submit" class="add-submit">추가</button>
-    </form>
+    <div class="sector-pager" id="sectorPager" data-active-tab="apptech">
+      <section class="sector-panel" id="panelApptech" data-panel="apptech" role="tabpanel" aria-label="앱테크">
+        <div class="controls">
+          <div class="tabs">
+            <button class="tab-btn active" data-filter="all">전체</button>
+            <button class="tab-btn" data-filter="todo">미완료</button>
+            <button class="tab-btn" data-filter="done">완료</button>
+          </div>
+          <div class="ctrl-right">
+            <button class="add-toggle" id="orderToggle">↕️ 순서</button>
+            <button class="add-toggle" id="addToggle">+ 앱 추가</button>
+          </div>
+        </div>
+        <div class="cat-bar" id="catBar" data-no-pager-swipe="1"></div>
+        <form class="add-box" id="addBox">
+          <input type="text" id="newName" placeholder="앱 이름 (예: 캐시워크)" maxlength="20" required />
+          <select id="newCat">
+            <option value="포인트">포인트</option>
+            <option value="쇼핑">쇼핑</option>
+            <option value="금융">금융</option>
+            <option value="통신">통신</option>
+            <option value="기타">기타</option>
+          </select>
+          <input type="url" id="newUrl" placeholder="링크 주소 (선택, https://...)" />
+          <select id="newSched">
+            <option value="daily">매일</option>
+            <option value="weekday">평일만 (월~금)</option>
+          </select>
+          <button type="submit" class="add-submit">추가</button>
+        </form>
+        <div class="sync-banner" id="syncBanner">
+          <span>새로 넣거나 바꾼 링크는 아래 버튼을 눌러야 바로 열려요.</span>
+          <a class="sync-btn" href="prompt:출석체크 보드에 새로 넣거나 바꾼 링크를 열리게 반영해 줘">링크 반영하기 ↗</a>
+        </div>
+        <section class="sector" id="otherSector">
+          <div class="sector-head sector-head-other" id="otherSectorHead">
+            <div class="sector-title">그 외</div>
+          </div>
+        <section class="grid" id="grid">
+          <div class="card" data-id="tmembership">
+            <div>
+              <div class="card-cat">통신</div>
+              <div class="card-name">T멤버십</div>
+            </div>
+            <div class="card-meta">
+              <span class="month-cnt">이달 0일</span>
+              <a class="open-link" href="intent://openurl?url=%2Fmps%2Fapp-bff%2Fprogram%2Fmission%2Fattd-check.do%3FloginYn%3DY%26onepassYn%3DY%26adReferer%3DSHARE#Intent;scheme=mponepass;package=com.tms;end">열기 ↗</a>
+            </div>
+            <svg class="stamp" viewBox="0 0 40 40" fill="none">
+              <circle cx="20" cy="20" r="17" stroke="currentColor" stroke-width="2.5" stroke-dasharray="3 2"/>
+              <path d="M12.5 20.5L17.5 25.5L28 14.5" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <div class="card" data-id="uplusone">
+            <div>
+              <div class="card-cat">통신</div>
+              <div class="card-name">유플러스원</div>
+            </div>
+            <div class="card-meta">
+              <span class="month-cnt">이달 0일</span>
+              <a class="open-link" href="intent://smsurl?url=%2Fbenefit-event%2Fongoing%2F82660#Intent;scheme=upapp;package=com.lguplus.mobile.cs;end">열기 ↗</a>
+            </div>
+            <svg class="stamp" viewBox="0 0 40 40" fill="none">
+              <circle cx="20" cy="20" r="17" stroke="currentColor" stroke-width="2.5" stroke-dasharray="3 2"/>
+              <path d="M12.5 20.5L17.5 25.5L28 14.5" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <div class="card" data-id="lgmembership">
+            <div>
+              <div class="card-cat">멤버십</div>
+              <div class="card-name">엘지멤버십</div>
+            </div>
+            <div class="card-meta">
+              <span class="month-cnt">이달 0일</span>
+              <a class="open-link" href="intent://?af_deeplink=true&amp;af_dp=onelink-emapp%3A%2F%2F&amp;af_xp=custom&amp;campaign=None&amp;deep_link_value=%2Findex.html%3Fwv%3Dhttps%3A%2F%2Fevent.ext.membership.lge.co.kr%2Flevelup-2027-jan&amp;media_source=Custom-experience_21_Aug_2024&amp;onelink_id=vF8T&amp;shortlink=7bmtbibt&amp;source_caller=ui#Intent;scheme=onelink-emapp;package=com.lge.lgemembership;end">열기 ↗</a>
+            </div>
+            <svg class="stamp" viewBox="0 0 40 40" fill="none">
+              <circle cx="20" cy="20" r="17" stroke="currentColor" stroke-width="2.5" stroke-dasharray="3 2"/>
+              <path d="M12.5 20.5L17.5 25.5L28 14.5" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <div class="card" data-id="lstamp">
+            <div>
+              <div class="card-cat">쇼핑</div>
+              <div class="card-name">롯데온 엘스탬프</div>
+            </div>
+            <div class="card-meta">
+              <span class="month-cnt">이달 0일</span>
+              <a class="open-link" href="intent://webview?url=https%3A%2F%2Fwww.lotteon.com%2Fm%2Flotteplus%2Fstamp%2Fmain%3Ftype%3Dshare%26ch_no%3D100279%26ch_dtl_no%3D1044428#Intent;scheme=onlotte;package=com.lotte;end">열기 ↗</a>
+            </div>
+            <svg class="stamp" viewBox="0 0 40 40" fill="none">
+              <circle cx="20" cy="20" r="17" stroke="currentColor" stroke-width="2.5" stroke-dasharray="3 2"/>
+              <path d="M12.5 20.5L17.5 25.5L28 14.5" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <div class="card" data-id="lotteon">
+            <div>
+              <div class="card-cat">쇼핑</div>
+              <div class="card-name">롯데온 출첵</div>
+            </div>
+            <div class="card-meta">
+              <span class="month-cnt">이달 0일</span>
+              <a class="open-link" href="intent://webview?url=https%3A%2F%2Fwww.lotteon.com%2Fm%2Fevent%2Fattendancezone%2FeventDtl%3FevNo%3DE20261228026888%26dp_infw_cd%3DEVTE20261228026888%26mall_no%3D1%26ch_no%3D100279%26ch_dtl_no%3D1000777#Intent;scheme=onlotte;package=com.lotte;end">열기 ↗</a>
+            </div>
+            <svg class="stamp" viewBox="0 0 40 40" fill="none">
+              <circle cx="20" cy="20" r="17" stroke="currentColor" stroke-width="2.5" stroke-dasharray="3 2"/>
+              <path d="M12.5 20.5L17.5 25.5L28 14.5" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <div class="card" data-id="emart">
+            <div>
+              <div class="card-cat">쇼핑</div>
+              <div class="card-name">이마트</div>
+            </div>
+            <div class="card-meta">
+              <span class="month-cnt">이달 0일</span>
+              <a class="open-link" href="intent://open_main_webpage/?link=https://eapp.emart.com/event/detail/emartAttendanceImprove202701.do?trcknCode=share_banner#Intent;scheme=emart-today;package=com.emart.today;S.browser_fallback_url=https%3A%2F%2Feapp.emart.com%2Fevent%2Fdetail%2FemartAttendanceImprove202701.do%3FtrcknCode%3Dshare_banner;end">열기 ↗</a>
+            </div>
+            <svg class="stamp" viewBox="0 0 40 40" fill="none">
+              <circle cx="20" cy="20" r="17" stroke="currentColor" stroke-width="2.5" stroke-dasharray="3 2"/>
+              <path d="M12.5 20.5L17.5 25.5L28 14.5" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <div class="card" data-id="ohouse">
+            <div>
+              <div class="card-cat">쇼핑</div>
+              <div class="card-name">오늘의집</div>
+            </div>
+            <div class="card-meta">
+              <span class="month-cnt">이달 0일</span>
+              <a class="open-link" href="intent://ohou.se/offerwall?path=/luckycheck#Intent;scheme=ohouseapp;package=net.bucketplace;end">열기 ↗</a>
+            </div>
+            <svg class="stamp" viewBox="0 0 40 40" fill="none">
+              <circle cx="20" cy="20" r="17" stroke="currentColor" stroke-width="2.5" stroke-dasharray="3 2"/>
+              <path d="M12.5 20.5L17.5 25.5L28 14.5" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <div class="card" data-id="cu">
+            <div>
+              <div class="card-cat">편의점</div>
+              <div class="card-name">씨유(포켓CU)</div>
+            </div>
+            <div class="card-meta">
+              <span class="month-cnt">이달 0일</span>
+              <a class="open-link" href="https://play.google.com/store/apps/details?id=com.bgfcu.membership">열기 ↗</a>
+            </div>
+            <svg class="stamp" viewBox="0 0 40 40" fill="none">
+              <circle cx="20" cy="20" r="17" stroke="currentColor" stroke-width="2.5" stroke-dasharray="3 2"/>
+              <path d="M12.5 20.5L17.5 25.5L28 14.5" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <div class="card" data-id="okcashbag">
+            <div>
+              <div class="card-cat">포인트</div>
+              <div class="card-name">OK캐쉬백</div>
+            </div>
+            <div class="card-meta">
+              <span class="month-cnt">이달 0일</span>
+              <a class="open-link" href="intent://com.skmc.okcashbag.home_google/detail/event?url=https%3A%2F%2Fwebview.okcashbag.com%2Fv1.0%2Ftodaychoice%2Fmain.html#Intent;scheme=ocbt;package=com.skmc.okcashbag.home_google;end">열기 ↗</a>
+            </div>
+            <svg class="stamp" viewBox="0 0 40 40" fill="none">
+              <circle cx="20" cy="20" r="17" stroke="currentColor" stroke-width="2.5" stroke-dasharray="3 2"/>
+              <path d="M12.5 20.5L17.5 25.5L28 14.5" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <div class="card" data-id="supersol">
+            <div>
+              <div class="card-cat">금융</div>
+              <div class="card-name">SOL 코스피종가</div>
+            </div>
+            <div class="card-meta">
+              <span class="month-cnt">이달 0일</span>
+              <a class="open-link" href="intent://SP0501H0031F02?code=UBWN1KD#Intent;scheme=shinhansol;package=com.shinhan.sbanking;end">열기 ↗</a>
+            </div>
+            <svg class="stamp" viewBox="0 0 40 40" fill="none">
+              <circle cx="20" cy="20" r="17" stroke="currentColor" stroke-width="2.5" stroke-dasharray="3 2"/>
+              <path d="M12.5 20.5L17.5 25.5L28 14.5" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <div class="card" data-id="paybooc">
+            <div>
+              <div class="card-cat">금융</div>
+              <div class="card-name">페이북</div>
+            </div>
+            <div class="card-meta">
+              <span class="month-cnt">이달 0일</span>
+              <a class="open-link" href="https://web.paybooc.co.kr/">열기 ↗</a>
+            </div>
+            <svg class="stamp" viewBox="0 0 40 40" fill="none">
+              <circle cx="20" cy="20" r="17" stroke="currentColor" stroke-width="2.5" stroke-dasharray="3 2"/>
+              <path d="M12.5 20.5L17.5 25.5L28 14.5" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <div class="card" data-id="monimo">
+            <div>
+              <div class="card-cat">금융</div>
+              <div class="card-name">모니머니</div>
+            </div>
+            <div class="card-meta">
+              <span class="month-cnt">이달 0일</span>
+              <a class="open-link" href="intent://adbrix?GNB=3000&amp;url=https%3A%2F%2Fm.monimo.com%2Fmonimo%2Fbenefit%2Fmission%2FPGIFPMCBenefitMissionStoreMain001#Intent;scheme=monimoapp;package=net.ib.android.smcard;end">열기 ↗</a>
+            </div>
+            <svg class="stamp" viewBox="0 0 40 40" fill="none">
+              <circle cx="20" cy="20" r="17" stroke="currentColor" stroke-width="2.5" stroke-dasharray="3 2"/>
+              <path d="M12.5 20.5L17.5 25.5L28 14.5" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <div class="card" data-id="damoum">
+            <div>
+              <div class="card-cat">결제</div>
+              <div class="card-name">다모음</div>
+            </div>
+            <div class="card-meta">
+              <span class="month-cnt">이달 0일</span>
+              <a class="open-link" href="intent://screen?screen_data=roulette#Intent;scheme=damoum;package=kr.danal.app.damoum;end">열기 ↗</a>
+            </div>
+            <svg class="stamp" viewBox="0 0 40 40" fill="none">
+              <circle cx="20" cy="20" r="17" stroke="currentColor" stroke-width="2.5" stroke-dasharray="3 2"/>
+              <path d="M12.5 20.5L17.5 25.5L28 14.5" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <div class="card" data-id="tiktok">
+            <div>
+              <div class="card-cat">리워드</div>
+              <div class="card-name">틱톡 출첵</div>
+            </div>
+            <div class="card-meta">
+              <span class="month-cnt">이달 0일</span>
+              <a class="open-link" href="intent://webview?url=https%3A%2F%2Finapp.tiktokv.com%2Ffalcon%2Fincentive_campaign%2Fgold_coin.html%3Fshould_full_screen%3D1%26hide_nav_bar%3D1%26__status_bar%3Dtrue#Intent;scheme=snssdk473824;package=com.ss.android.ugc.tiktok.lite;end">열기 ↗</a>
+            </div>
+            <svg class="stamp" viewBox="0 0 40 40" fill="none">
+              <circle cx="20" cy="20" r="17" stroke="currentColor" stroke-width="2.5" stroke-dasharray="3 2"/>
+              <path d="M12.5 20.5L17.5 25.5L28 14.5" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <div class="card" data-id="c_1796629401829">
+            <div>
+              <div class="card-cat">포인트</div>
+              <div class="card-name">페이북 캘린더</div>
+            </div>
+            <div class="card-meta">
+              <span class="month-cnt">이달 0일</span>
+              <a class="open-link" href="intent://callWebView=CxUksFyjzB1jJAjCsazkOw%3D%3D%7C%7ClandingId%7CP0643PG001P#Intent;scheme=ispmobile;package=kvp.jjy.MispAndroid320;end">열기 ↗</a>
+            </div>
+            <svg class="stamp" viewBox="0 0 40 40" fill="none">
+              <circle cx="20" cy="20" r="17" stroke="currentColor" stroke-width="2.5" stroke-dasharray="3 2"/>
+              <path d="M12.5 20.5L17.5 25.5L28 14.5" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <div class="card" data-id="c_1796629450220">
+            <div>
+              <div class="card-cat">금융</div>
+              <div class="card-name">SOL 출석퀴즈</div>
+            </div>
+            <div class="card-meta">
+              <span class="month-cnt">이달 0일</span>
+              <a class="open-link" href="intent://VU0001R0001F01?pid=GO0605S0001F01&amp;prdCode=2312160013#Intent;scheme=shinhansol;package=com.shinhan.sbanking;end">열기 ↗</a>
+            </div>
+            <svg class="stamp" viewBox="0 0 40 40" fill="none">
+              <circle cx="20" cy="20" r="17" stroke="currentColor" stroke-width="2.5" stroke-dasharray="3 2"/>
+              <path d="M12.5 20.5L17.5 25.5L28 14.5" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <div class="card" data-id="c_1796629742449">
+            <div>
+              <div class="card-cat">포인트</div>
+              <div class="card-name">SOL 처음크루</div>
+            </div>
+            <div class="card-meta">
+              <span class="month-cnt">이달 0일</span>
+              <a class="open-link" href="https://nsol.shinhan.com/link.html?pr_id=VU0001R0001F01&pid=GO0404S0001F01">열기 ↗</a>
+            </div>
+            <svg class="stamp" viewBox="0 0 40 40" fill="none">
+              <circle cx="20" cy="20" r="17" stroke="currentColor" stroke-width="2.5" stroke-dasharray="3 2"/>
+              <path d="M12.5 20.5L17.5 25.5L28 14.5" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <div class="card" data-id="c_1796629975724">
+            <div>
+              <div class="card-cat">포인트</div>
+              <div class="card-name">SOL 12월</div>
+            </div>
+            <div class="card-meta">
+              <span class="month-cnt">이달 0일</span>
+              <a class="open-link" href="https://nsol.shinhan.com/link.html?pr_id=SP1301H0012F01&evntSeq=11318">열기 ↗</a>
+            </div>
+            <svg class="stamp" viewBox="0 0 40 40" fill="none">
+              <circle cx="20" cy="20" r="17" stroke="currentColor" stroke-width="2.5" stroke-dasharray="3 2"/>
+              <path d="M12.5 20.5L17.5 25.5L28 14.5" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <div class="card" data-id="c_1796630067997">
+            <div>
+              <div class="card-cat">포인트</div>
+              <div class="card-name">페이북 출첵</div>
+            </div>
+            <div class="card-meta">
+              <span class="month-cnt">이달 0일</span>
+              <a class="open-link" href="intent://callWebView=CxUksFyjzB1jJAjCsazkOw%3D%3D%7C%7ClandingId%7CP0607PG001R#Intent;scheme=ispmobile;package=kvp.jjy.MispAndroid320;end">열기 ↗</a>
+            </div>
+            <svg class="stamp" viewBox="0 0 40 40" fill="none">
+              <circle cx="20" cy="20" r="17" stroke="currentColor" stroke-width="2.5" stroke-dasharray="3 2"/>
+              <path d="M12.5 20.5L17.5 25.5L28 14.5" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <div class="card" data-id="c_1796634747875">
+            <div>
+              <div class="card-cat">금융</div>
+              <div class="card-name">하나은행 출석체크</div>
+            </div>
+            <div class="card-meta">
+              <span class="month-cnt">이달 0일</span>
+              <a class="open-link" href="intent://open?screenId=LFNB0102003003&amp;query=%7B%22evntId%22%3A%2210300180%22%7D#Intent;scheme=hanabank-oqf;package=com.hanabank.oqf;end">열기 ↗</a>
+            </div>
+            <svg class="stamp" viewBox="0 0 40 40" fill="none">
+              <circle cx="20" cy="20" r="17" stroke="currentColor" stroke-width="2.5" stroke-dasharray="3 2"/>
+              <path d="M12.5 20.5L17.5 25.5L28 14.5" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <div class="card" data-id="c_1796634823986">
+            <div>
+              <div class="card-cat">금융</div>
+              <div class="card-name">SOL 밸런스게임</div>
+            </div>
+            <div class="card-meta">
+              <span class="month-cnt">이달 0일</span>
+              <a class="open-link" href="intent://SP1326S0001F01?prdCode=NSPC00000319#Intent;scheme=shinhansol;package=com.shinhan.sbanking;end">열기 ↗</a>
+            </div>
+            <svg class="stamp" viewBox="0 0 40 40" fill="none">
+              <circle cx="20" cy="20" r="17" stroke="currentColor" stroke-width="2.5" stroke-dasharray="3 2"/>
+              <path d="M12.5 20.5L17.5 25.5L28 14.5" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <div class="card" data-id="c_1796634961762">
+            <div>
+              <div class="card-cat">포인트</div>
+              <div class="card-name">H.point</div>
+            </div>
+            <div class="card-meta">
+              <span class="month-cnt">이달 0일</span>
+              <a class="open-link" href="intent://evntPtc?eventId=388513#Intent;scheme=hpoint;package=kr.co.hpoint.hdgm;end">열기 ↗</a>
+            </div>
+            <svg class="stamp" viewBox="0 0 40 40" fill="none">
+              <circle cx="20" cy="20" r="17" stroke="currentColor" stroke-width="2.5" stroke-dasharray="3 2"/>
+              <path d="M12.5 20.5L17.5 25.5L28 14.5" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <div class="card" data-id="c_1796635006198">
+            <div>
+              <div class="card-cat">금융</div>
+              <div class="card-name">하나은행 OX</div>
+            </div>
+            <div class="card-meta">
+              <span class="month-cnt">이달 0일</span>
+              <a class="open-link" href="intent://open?screenId=LFNB0102005001#Intent;scheme=hanabank-oqf;package=com.hanabank.oqf;end">열기 ↗</a>
+            </div>
+            <svg class="stamp" viewBox="0 0 40 40" fill="none">
+              <circle cx="20" cy="20" r="17" stroke="currentColor" stroke-width="2.5" stroke-dasharray="3 2"/>
+              <path d="M12.5 20.5L17.5 25.5L28 14.5" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <div class="card" data-id="c_1796635039575">
+            <div>
+              <div class="card-cat">금융</div>
+              <div class="card-name">케이뱅크 돈나무</div>
+            </div>
+            <div class="card-meta">
+              <span class="month-cnt">이달 0일</span>
+              <a class="open-link" href="https://m.kbanknow.com/banking/k/Qa3p3v2">열기 ↗</a>
+            </div>
+            <svg class="stamp" viewBox="0 0 40 40" fill="none">
+              <circle cx="20" cy="20" r="17" stroke="currentColor" stroke-width="2.5" stroke-dasharray="3 2"/>
+              <path d="M12.5 20.5L17.5 25.5L28 14.5" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <div class="card" data-id="c_1796635067575">
+            <div>
+              <div class="card-cat">금융</div>
+              <div class="card-name">SOL 룰렛</div>
+            </div>
+            <div class="card-meta">
+              <span class="month-cnt">이달 0일</span>
+              <a class="open-link" href="intent://SP1301H0012F01?evntSeq=10881#Intent;scheme=shinhansol;package=com.shinhan.sbanking;end">열기 ↗</a>
+            </div>
+            <svg class="stamp" viewBox="0 0 40 40" fill="none">
+              <circle cx="20" cy="20" r="17" stroke="currentColor" stroke-width="2.5" stroke-dasharray="3 2"/>
+              <path d="M12.5 20.5L17.5 25.5L28 14.5" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <div class="card" data-id="c_1796635113647">
+            <div>
+              <div class="card-cat">금융</div>
+              <div class="card-name">KB 머니트리</div>
+            </div>
+            <div class="card-meta">
+              <span class="month-cnt">이달 0일</span>
+              <a class="open-link" href="intent://call?cmd=move_to&amp;id=web&amp;url=/mquics?page=D016648#Intent;scheme=kbbank;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;package=com.kbstar.kbbank;end">열기 ↗</a>
+            </div>
+            <svg class="stamp" viewBox="0 0 40 40" fill="none">
+              <circle cx="20" cy="20" r="17" stroke="currentColor" stroke-width="2.5" stroke-dasharray="3 2"/>
+              <path d="M12.5 20.5L17.5 25.5L28 14.5" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <div class="card" data-id="c_1796635137979">
+            <div>
+              <div class="card-cat">쇼핑</div>
+              <div class="card-name">오늘의가든</div>
+            </div>
+            <div class="card-meta">
+              <span class="month-cnt">이달 0일</span>
+              <a class="open-link" href="intent://ohou.se/ogarden?referral_code=ZRyS1a7D&amp;link_source=friend#Intent;scheme=ohouseapp;package=net.bucketplace;end">열기 ↗</a>
+            </div>
+            <svg class="stamp" viewBox="0 0 40 40" fill="none">
+              <circle cx="20" cy="20" r="17" stroke="currentColor" stroke-width="2.5" stroke-dasharray="3 2"/>
+              <path d="M12.5 20.5L17.5 25.5L28 14.5" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <div class="card" data-id="c_1796636107486">
+            <div>
+              <div class="card-cat">필수!!리워드</div>
+              <div class="card-name">SOL 처음크루</div>
+            </div>
+            <div class="card-meta">
+              <span class="month-cnt">이달 0일</span>
+              <a class="open-link" href="intent://VU0001R0001F01?pid=GO0404S0001F01#Intent;scheme=shinhansol;package=com.shinhan.sbanking;end">열기 ↗</a>
+            </div>
+            <svg class="stamp" viewBox="0 0 40 40" fill="none">
+              <circle cx="20" cy="20" r="17" stroke="currentColor" stroke-width="2.5" stroke-dasharray="3 2"/>
+              <path d="M12.5 20.5L17.5 25.5L28 14.5" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <div class="card" data-id="c_1796642956166">
+            <div>
+              <div class="card-cat">출석체크</div>
+              <div class="card-name">CU 출첵</div>
+            </div>
+            <div class="card-meta">
+              <span class="month-cnt">이달 0일</span>
+              <a class="open-link" href="intent://deeplink?viewType=1&amp;viewUrl=/event/eventView/9005261211793#Intent;scheme=bgfcuk;package=com.bgfcu.membership;end">열기 ↗</a>
+            </div>
+            <svg class="stamp" viewBox="0 0 40 40" fill="none">
+              <circle cx="20" cy="20" r="17" stroke="currentColor" stroke-width="2.5" stroke-dasharray="3 2"/>
+              <path d="M12.5 20.5L17.5 25.5L28 14.5" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <div class="card" data-id="c_1796712310802">
+            <div>
+              <div class="card-cat">출석체크</div>
+              <div class="card-name">우체국뱅킹</div>
+            </div>
+            <div class="card-meta">
+              <span class="month-cnt">이달 0일</span>
+              <a class="open-link" href="intent://epost.link#Intent;scheme=com.epost.link://epost.link?starturl={&quot;sendData&quot;:%7B%22encType%22%3A%222%22%2C%22data%22%3A%22JTdCJTIyZG9tYWluJTIyJTNBJTIyaHR0cHMlM0ElMkYlMkZtLmVwb3N0YmFuay5nby5rciUyMiUyQyUyMnVybCUyMiUzQSUyMiUyRkVURVZETTAwQVMuZG8lMjIlMkMlMjJwYXJhbXMlMjIlM0ElN0IlMjJldmV0SWQlMjIlM0ElMjI2MjIlMjIlN0QlMkMlMjJtZXRob2QlMjIlM0ElMjJnZXQlMjIlMkMlMjJ0ZXN0JTIyJTNBJTdCJTdEJTdE%22%7D};package=com.epost.psf.sdsi;end">열기 ↗</a>
+            </div>
+            <svg class="stamp" viewBox="0 0 40 40" fill="none">
+              <circle cx="20" cy="20" r="17" stroke="currentColor" stroke-width="2.5" stroke-dasharray="3 2"/>
+              <path d="M12.5 20.5L17.5 25.5L28 14.5" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <div class="card" data-id="c_cherrywalk">
+            <div>
+              <div class="card-cat">출석체크</div>
+              <div class="card-name">체리워크</div>
+            </div>
+            <div class="card-meta">
+              <span class="month-cnt">이달 0일</span>
+              <a class="open-link" href="intent://public/andRed?url=%2F#Intent;scheme=cherry;package=net.e4net.cherry.e4netflavor;end">열기 ↗</a>
+            </div>
+            <svg class="stamp" viewBox="0 0 40 40" fill="none">
+              <circle cx="20" cy="20" r="17" stroke="currentColor" stroke-width="2.5" stroke-dasharray="3 2"/>
+              <path d="M12.5 20.5L17.5 25.5L28 14.5" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <div class="card" data-id="c_samsungfire_lounge">
+            <div>
+              <div class="card-cat">출석체크</div>
+              <div class="card-name">삼성화재 라운지</div>
+            </div>
+            <div class="card-meta">
+              <span class="month-cnt">이달 0일</span>
+              <a class="open-link" href="intent://chac?url=/care/mobile/service/dock/myHome/?returnYn=Y#Intent;scheme=samsungfirechac;package=sam.myanycar.samsungFire;end">열기 ↗</a>
+            </div>
+            <svg class="stamp" viewBox="0 0 40 40" fill="none">
+              <circle cx="20" cy="20" r="17" stroke="currentColor" stroke-width="2.5" stroke-dasharray="3 2"/>
+              <path d="M12.5 20.5L17.5 25.5L28 14.5" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <div class="card" data-id="c_kb_checkin">
+            <div>
+              <div class="card-cat">출석체크</div>
+              <div class="card-name">KB 출석체크</div>
+            </div>
+            <div class="card-meta">
+              <span class="month-cnt">이달 0일</span>
+              <a class="open-link" href="intent://call?cmd=move_to&amp;id=web&amp;url=/mquics?page=#Intent;scheme=kbbank;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;package=com.kbstar.kbbank;end">열기 ↗</a>
+            </div>
+            <svg class="stamp" viewBox="0 0 40 40" fill="none">
+              <circle cx="20" cy="20" r="17" stroke="currentColor" stroke-width="2.5" stroke-dasharray="3 2"/>
+              <path d="M12.5 20.5L17.5 25.5L28 14.5" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <div class="card" data-id="c_kbpay">
+            <div>
+              <div class="card-cat">출석체크</div>
+              <div class="card-name">KB Pay</div>
+            </div>
+            <div class="card-meta">
+              <span class="month-cnt">이달 0일</span>
+              <a class="open-link" href="intent://#Intent;scheme=kbpay-kbkookmincard;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;package=com.kbcard.cxh.appcard;end">열기 ↗</a>
+            </div>
+            <svg class="stamp" viewBox="0 0 40 40" fill="none">
+              <circle cx="20" cy="20" r="17" stroke="currentColor" stroke-width="2.5" stroke-dasharray="3 2"/>
+              <path d="M12.5 20.5L17.5 25.5L28 14.5" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <div class="card" data-id="c_shinhancard_quiz">
+            <div>
+              <div class="card-cat">출석체크</div>
+              <div class="card-name">신한카드 퀴즈</div>
+            </div>
+            <div class="card-meta">
+              <span class="month-cnt">이달 0일</span>
+              <a class="open-link" href="intent://goto_screen?screenid=NATIVE%7CRBFNA8021X01#Intent;scheme=shinhan-appcard;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;package=com.shcard.smartpay;end">열기 ↗</a>
+            </div>
+            <svg class="stamp" viewBox="0 0 40 40" fill="none">
+              <circle cx="20" cy="20" r="17" stroke="currentColor" stroke-width="2.5" stroke-dasharray="3 2"/>
+              <path d="M12.5 20.5L17.5 25.5L28 14.5" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <div class="card" data-id="c_thehyundai_hi">
+            <div>
+              <div class="card-cat">출석체크</div>
+              <div class="card-name">더현대 Hi</div>
+            </div>
+            <div class="card-meta">
+              <span class="month-cnt">이달 0일</span>
+              <a class="open-link" href="intent:///promotion/event/detail?eventNo=00011338#Intent;scheme=ncpapp;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;package=com.hdmallapp.thehyundai;S.browser_fallback_url=https%3A%2F%2Fhi.thehyundai.com%2Fpromotion%2Fevent%2Fdetail%3FeventNo%3D00011338;end">열기 ↗</a>
+            </div>
+            <svg class="stamp" viewBox="0 0 40 40" fill="none">
+              <circle cx="20" cy="20" r="17" stroke="currentColor" stroke-width="2.5" stroke-dasharray="3 2"/>
+              <path d="M12.5 20.5L17.5 25.5L28 14.5" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <div class="card" data-id="apti">
+            <div>
+              <div class="card-cat">출석체크</div>
+              <div class="card-name">아파트아이</div>
+            </div>
+            <div class="card-meta">
+              <span class="month-cnt">이달 0일</span>
+              <a class="open-link" href="intent://aptip.app?link=https%3A%2F%2Fazweb.apti.co.kr%2Fv2f%2Fcash%2Fcash_save#Intent;scheme=aptip;package=aptip.app;end">열기 ↗</a>
+            </div>
+            <svg class="stamp" viewBox="0 0 40 40" fill="none">
+              <circle cx="20" cy="20" r="17" stroke="currentColor" stroke-width="2.5" stroke-dasharray="3 2"/>
+              <path d="M12.5 20.5L17.5 25.5L28 14.5" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <div class="card" data-id="c_honeydeal">
+            <div>
+              <div class="card-cat">출석체크</div>
+              <div class="card-name">꿀딜</div>
+            </div>
+            <div class="card-meta">
+              <span class="month-cnt">이달 0일</span>
+              <a class="open-link" href="intent://benefits#Intent;scheme=honeydeal;package=com.sortSelect.honeyDealApp;end">열기 ↗</a>
+            </div>
+            <svg class="stamp" viewBox="0 0 40 40" fill="none">
+              <circle cx="20" cy="20" r="17" stroke="currentColor" stroke-width="2.5" stroke-dasharray="3 2"/>
+              <path d="M12.5 20.5L17.5 25.5L28 14.5" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <div class="card" data-id="c_sfmi_ganpyesin">
+            <div>
+              <div class="card-cat">이벤트</div>
+              <div class="card-name">삼성화재 간폐신</div>
+            </div>
+            <div class="card-meta">
+              <span class="month-cnt">이달 0일</span>
+              <a class="open-link" href="https://ganpyesin.sfmi.co.kr/">열기 ↗</a>
+            </div>
+            <svg class="stamp" viewBox="0 0 40 40" fill="none">
+              <circle cx="20" cy="20" r="17" stroke="currentColor" stroke-width="2.5" stroke-dasharray="3 2"/>
+              <path d="M12.5 20.5L17.5 25.5L28 14.5" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <div class="card" data-id="c_lottecard_1dding">
+            <div>
+              <div class="card-cat">출석체크</div>
+              <div class="card-name">롯데카드 1일 1띵</div>
+            </div>
+            <div class="card-meta">
+              <span class="month-cnt">이달 0일</span>
+              <a class="open-link" href="intent://?af_ad=ds_test4&amp;af_android_url=https%3A%2F%2Flocashop.lottecard.co.kr%2Fevent%2Fdetail%3FevtNo%3D11630&amp;af_channel=ds_test3&amp;af_deeplink=true&amp;af_dp=lotteappcard%3A%2F%2F&amp;af_ios_url=https%3A%2F%2Flocashop.lottecard.co.kr%2Fevent%2Fdetail%3FevtNo%3D11630&amp;af_xp=custom&amp;campaign=%2Fcommon%2Fapplink&amp;deep_link_value=https%3A%2F%2Flottecard.onelink.me%2Floca%2Finternal%3Furl%3Dhttps%3A%2F%2Flocashop.lottecard.co.kr%2Fevent%2Fdetail%3FevtNo%3D11630&amp;media_source=ol_locashop#Intent;scheme=lotteappcard;package=com.lcacApp;end">열기 ↗</a>
+            </div>
+            <svg class="stamp" viewBox="0 0 40 40" fill="none">
+              <circle cx="20" cy="20" r="17" stroke="currentColor" stroke-width="2.5" stroke-dasharray="3 2"/>
+              <path d="M12.5 20.5L17.5 25.5L28 14.5" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <div class="card" data-id="c_lg_quiz">
+            <div>
+              <div class="card-cat">퀴즈·게임</div>
+              <div class="card-name">LG 알쓸엘잡 퀴즈</div>
+            </div>
+            <div class="card-meta">
+              <span class="month-cnt">이달 0일</span>
+              <a class="open-link" href="intent://?af_deeplink=true&amp;af_dp=onelink-emapp%3A%2F%2F&amp;af_xp=custom&amp;campaign=None&amp;deep_link_value=%2Findex.html%3Fwv%3Dhttps%3A%2F%2Fevent.ext.membership.lge.co.kr%2Fquiz-2026-dec-w5&amp;media_source=Custom-experience_21_Aug_2024&amp;onelink_id=vF8T&amp;shortlink=7bmtbibt&amp;source_caller=ui#Intent;scheme=onelink-emapp;package=com.lge.lgemembership;end">열기 ↗</a>
+            </div>
+            <svg class="stamp" viewBox="0 0 40 40" fill="none">
+              <circle cx="20" cy="20" r="17" stroke="currentColor" stroke-width="2.5" stroke-dasharray="3 2"/>
+              <path d="M12.5 20.5L17.5 25.5L28 14.5" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <div class="card" data-id="c_cjone_roulette">
+            <div>
+              <div class="card-cat">출석체크</div>
+              <div class="card-name">CJ ONE 매일룰렛</div>
+            </div>
+            <div class="card-meta">
+              <span class="month-cnt">이달 0일</span>
+              <a class="open-link" href="intent://webtoapp?action=M160006&amp;evt_seq=20261130172500030206&amp;apiver=3.0.0#Intent;scheme=cjonecard;package=kr.co.ivlog.mobile.app.cjonecard;end">열기 ↗</a>
+            </div>
+            <svg class="stamp" viewBox="0 0 40 40" fill="none">
+              <circle cx="20" cy="20" r="17" stroke="currentColor" stroke-width="2.5" stroke-dasharray="3 2"/>
+              <path d="M12.5 20.5L17.5 25.5L28 14.5" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <div class="card" data-id="c_lpoint_daily">
+            <div>
+              <div class="card-cat">출석체크</div>
+              <div class="card-name">L.POINT 출석체크</div>
+            </div>
+            <div class="card-meta">
+              <span class="month-cnt">이달 0일</span>
+              <a class="open-link" href="intent://comm?type=webview&amp;url=/app/benefit/LABA400300.do#Intent;scheme=lottemembers;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;package=com.lottemembers.android;end">열기 ↗</a>
+            </div>
+            <svg class="stamp" viewBox="0 0 40 40" fill="none">
+              <circle cx="20" cy="20" r="17" stroke="currentColor" stroke-width="2.5" stroke-dasharray="3 2"/>
+              <path d="M12.5 20.5L17.5 25.5L28 14.5" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <div class="card" data-id="c_smartparcel">
+            <div>
+              <div class="card-cat">출석체크</div>
+              <div class="card-name">스마트택배 (스택)</div>
+            </div>
+            <div class="card-meta">
+              <span class="month-cnt">이달 0일</span>
+              <a class="open-link" href="intent://#Intent;scheme=smartparcel;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;package=com.sweettracker.smartparcel;end">열기 ↗</a>
+            </div>
+            <svg class="stamp" viewBox="0 0 40 40" fill="none">
+              <circle cx="20" cy="20" r="17" stroke="currentColor" stroke-width="2.5" stroke-dasharray="3 2"/>
+              <path d="M12.5 20.5L17.5 25.5L28 14.5" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <div class="card" data-id="c_kakaobank_checkin">
+            <div>
+              <div class="card-cat">출석체크</div>
+              <div class="card-name">카카오뱅크 출석체크</div>
+            </div>
+            <div class="card-meta">
+              <span class="month-cnt">이달 0일</span>
+              <a class="open-link" href="intent://benefit?type=detail&amp;bnf_id=469&amp;af_deeplink=true&amp;af_dp=kakaobank%3A%2F%2Fbenefit%3Ftype%3Ddetail%26bnf_id%3D469&amp;af_reengagement_window=30d&amp;af_xp=custom&amp;campaign=2612_dailycheck&amp;is_retargeting=true&amp;media_source=share&amp;onelink_id=0qMi&amp;shortlink=18lpi3ef&amp;source_caller=ui#Intent;scheme=kakaobank;package=com.kakaobank.channel;end">열기 ↗</a>
+            </div>
+            <svg class="stamp" viewBox="0 0 40 40" fill="none">
+              <circle cx="20" cy="20" r="17" stroke="currentColor" stroke-width="2.5" stroke-dasharray="3 2"/>
+              <path d="M12.5 20.5L17.5 25.5L28 14.5" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <div class="card" data-id="c_kakaobank_oxquiz">
+            <div>
+              <div class="card-cat">퀴즈·게임</div>
+              <div class="card-name">카카오뱅크 OX퀴즈</div>
+            </div>
+            <div class="card-meta">
+              <span class="month-cnt">이달 0일</span>
+              <a class="open-link" href="intent://kai?type=load&amp;url=https%3A%2F%2Fm.kakaobankcontent.com%2Fservices%2Fquiz%2Fox&amp;cani_pid=EVKOX1&amp;af_deeplink=true&amp;af_dp=kakaobank%3A%2F%2Fkai%3Ftype%3Dload%26url%3Dhttps%253A%252F%252Fm.kakaobankcontent.com%252Fservices%252Fquiz%252Fox%26cani_pid%3DEVKOX1&amp;af_xp=custom&amp;campaign=oxquiz&amp;media_source=share&amp;onelink_id=0qMi&amp;shortlink=v8v1h2j8&amp;source_caller=ui#Intent;scheme=kakaobank;package=com.kakaobank.channel;end">열기 ↗</a>
+            </div>
+            <svg class="stamp" viewBox="0 0 40 40" fill="none">
+              <circle cx="20" cy="20" r="17" stroke="currentColor" stroke-width="2.5" stroke-dasharray="3 2"/>
+              <path d="M12.5 20.5L17.5 25.5L28 14.5" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <div class="card" data-id="c_hana_newyear_money">
+            <div>
+              <div class="card-cat">이벤트</div>
+              <div class="card-name">하나카드 새해 첫 용돈</div>
+            </div>
+            <div class="card-meta">
+              <span class="month-cnt">이달 0일</span>
+              <a class="open-link" href="https://m.hanacard.co.kr/MKMAGAZINEWM.web?url=/MKEVT1010M.web?EVN_SEQ=60736">열기 ↗</a>
+            </div>
+            <svg class="stamp" viewBox="0 0 40 40" fill="none">
+              <circle cx="20" cy="20" r="17" stroke="currentColor" stroke-width="2.5" stroke-dasharray="3 2"/>
+              <path d="M12.5 20.5L17.5 25.5L28 14.5" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <div class="card" data-id="c_supersol_33game">
+            <div>
+              <div class="card-cat">퀴즈·게임</div>
+              <div class="card-name">슈퍼SOL 삼삼오락실</div>
+            </div>
+            <div class="card-meta">
+              <span class="month-cnt">이달 0일</span>
+              <a class="open-link" href="intent://SP5001S0001F01#Intent;scheme=supersol;package=com.shinhan.sbanking;end">열기 ↗</a>
+            </div>
+            <svg class="stamp" viewBox="0 0 40 40" fill="none">
+              <circle cx="20" cy="20" r="17" stroke="currentColor" stroke-width="2.5" stroke-dasharray="3 2"/>
+              <path d="M12.5 20.5L17.5 25.5L28 14.5" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <div class="empty-msg" id="emptyMsg" style="display: none;"></div>
+          </section>
+        </section>
 
-    <div class="sync-banner" id="syncBanner">
-      <span>새로 넣거나 바꾼 링크는 아래 버튼을 눌러야 바로 열려요.</span>
-      <a class="sync-btn" href="prompt:출석체크 보드에 새로 넣거나 바꾼 링크를 열리게 반영해 줘">링크 반영하기 ↗</a>
-    </div>
+        <section class="resting-apps" id="restingAppsSection" style="display: none;">
+          <button type="button" class="resting-apps-toggle" id="restingAppsToggle">
+            <span id="restingAppsTitle">🌙 지금은 쉬어요 (0)</span>
+            <span id="restingAppsArrow">펼치기 ▾</span>
+          </button>
+          <div class="resting-apps-body" id="restingAppsBody">
+            <div class="resting-apps-note" id="restingAppsNote" style="display: none;"></div>
+            <div class="resting-apps-grid" id="restingAppsGrid"></div>
+            <div class="resting-apps-list" id="restingAppsList"></div>
+          </div>
+        </section>
 
-    <section class="sector" id="walkSector">
-      <div class="sector-head">
-        <div class="sector-title">🚶 걷기 <span class="sector-count" id="walkCount">0 / 0</span></div>
-      </div>
-    <section class="steps-card" id="stepsCard">
-      <div class="steps-head">
-        <div class="steps-title">🚶 오늘 걸음수 리워드 <span class="steps-month" id="stepsRatio"></span></div>
-        <div class="steps-month" id="stepsMonthCnt">이달 0일</div>
-      </div>
-      <div class="steps-sub-list" id="stepsSubList"></div>
-      <div class="sync-banner" id="stepsSyncBanner" style="margin-bottom: 10px;">
-        <span>새로 넣거나 바꾼 걸음수 링크는 아래 버튼을 눌러야 바로 열려요.</span>
-        <a class="sync-btn" href="prompt:걸음수 리워드에 새로 넣거나 바꾼 링크를 열리게 반영해 줘">링크 반영하기 ↗</a>
-      </div>
-      <div id="staticStepAnchors" style="display:none;">
-        <a href="intent://call?cmd=move_to&amp;id=web&amp;url=/mquics?page=D019873&amp;urlparam=#Intent;scheme=kbbank;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;package=com.kbstar.kbbank;end">KB</a>
-        <a href="intent://adbrix?GNB=3000#Intent;scheme=monimoapp;package=net.ib.android.smcard;end">모니모 걷기</a>
-        <a href="seoulhealthcare://startApp">손목닥터9988</a>
-        <a href="https://s.kbanknow.com/itNlF7d">케이뱅크</a>
-      </div>
-      <div class="steps-body" id="stepsToggleBtn" role="button" tabindex="0">
-        <div>
-          <div class="steps-check-title" id="stepsCheckTitle">만보기 · 걸음수 목표 체크</div>
-          <div class="steps-check-sub" id="stepsCheckSub">아래에 리워드 앱을 추가할 수도 있어요</div>
-        </div>
-        <span class="steps-badge" id="stepsBadge">미완료</span>
-      </div>
-      <form class="steps-add-row" id="stepsAddForm">
-        <input type="text" class="steps-add-input" id="stepsNewName" placeholder="걸음수 앱 추가 (예: 토스 만보기)" maxlength="24" />
-        <button type="submit" class="steps-add-btn">+ 추가</button>
-        <input type="text" class="steps-add-input steps-add-url" id="stepsNewUrl" placeholder="바로가기 링크 (선택, https://...)" />
-      </form>
-      <div class="steps-alarm-row">
-        <label class="steps-alarm-left" for="stepsAlarmTime">
-          <span>🔔 밤 알림</span>
-          <input type="time" class="steps-alarm-input" id="stepsAlarmTime" value="22:00" />
-        </label>
-        <a class="steps-sync-link" id="stepsSyncLink" href="prompt:출석체크 보드의 걸음수 밤 알림 시간 변경 반영해 줘.">알림 시간 반영 ↗</a>
-        <button type="button" class="steps-test-btn" id="stepsTestNotifBtn">🔔 알림 테스트</button>
-      </div>
-    </section>
-    </section>
-
-    <section class="sector" id="checkinSector">
-      <div class="sector-head">
-        <div class="sector-title">✅ 출석체크 <span class="sector-count" id="checkinCount">0 / 0</span></div>
-        <button type="button" class="sector-toggle" id="checkinToggle" aria-expanded="true">접기 ▴</button>
-      </div>
-      <div class="sector-body" id="checkinBody">
-        <div class="grid" id="checkinGrid">
-          <div class="empty-msg" id="checkinEmpty" style="display: none;"></div>
-        </div>
-      </div>
-    </section>
-
-    <section class="sector" id="otherSector">
-      <div class="sector-head sector-head-other" id="otherSectorHead">
-        <div class="sector-title">그 외</div>
-      </div>
-    <section class="grid" id="grid">
-      <div class="card" data-id="tmembership">
-        <div>
-          <div class="card-cat">통신</div>
-          <div class="card-name">T멤버십</div>
-        </div>
-        <div class="card-meta">
-          <span class="month-cnt">이달 0일</span>
-          <a class="open-link" href="intent://openurl?url=%2Fmps%2Fapp-bff%2Fprogram%2Fmission%2Fattd-check.do%3FloginYn%3DY%26onepassYn%3DY%26adReferer%3DSHARE#Intent;scheme=mponepass;package=com.tms;end">열기 ↗</a>
-        </div>
-        <svg class="stamp" viewBox="0 0 40 40" fill="none">
-          <circle cx="20" cy="20" r="17" stroke="currentColor" stroke-width="2.5" stroke-dasharray="3 2"/>
-          <path d="M12.5 20.5L17.5 25.5L28 14.5" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>
-      </div>
-      <div class="card" data-id="uplusone">
-        <div>
-          <div class="card-cat">통신</div>
-          <div class="card-name">유플러스원</div>
-        </div>
-        <div class="card-meta">
-          <span class="month-cnt">이달 0일</span>
-          <a class="open-link" href="intent://smsurl?url=%2Fbenefit-event%2Fongoing%2F82660#Intent;scheme=upapp;package=com.lguplus.mobile.cs;end">열기 ↗</a>
-        </div>
-        <svg class="stamp" viewBox="0 0 40 40" fill="none">
-          <circle cx="20" cy="20" r="17" stroke="currentColor" stroke-width="2.5" stroke-dasharray="3 2"/>
-          <path d="M12.5 20.5L17.5 25.5L28 14.5" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>
-      </div>
-      <div class="card" data-id="lgmembership">
-        <div>
-          <div class="card-cat">멤버십</div>
-          <div class="card-name">엘지멤버십</div>
-        </div>
-        <div class="card-meta">
-          <span class="month-cnt">이달 0일</span>
-          <a class="open-link" href="intent://?af_deeplink=true&amp;af_dp=onelink-emapp%3A%2F%2F&amp;af_xp=custom&amp;campaign=None&amp;deep_link_value=%2Findex.html%3Fwv%3Dhttps%3A%2F%2Fevent.ext.membership.lge.co.kr%2Flevelup-2027-jan&amp;media_source=Custom-experience_21_Aug_2024&amp;onelink_id=vF8T&amp;shortlink=7bmtbibt&amp;source_caller=ui#Intent;scheme=onelink-emapp;package=com.lge.lgemembership;end">열기 ↗</a>
-        </div>
-        <svg class="stamp" viewBox="0 0 40 40" fill="none">
-          <circle cx="20" cy="20" r="17" stroke="currentColor" stroke-width="2.5" stroke-dasharray="3 2"/>
-          <path d="M12.5 20.5L17.5 25.5L28 14.5" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>
-      </div>
-      <div class="card" data-id="lstamp">
-        <div>
-          <div class="card-cat">쇼핑</div>
-          <div class="card-name">롯데온 엘스탬프</div>
-        </div>
-        <div class="card-meta">
-          <span class="month-cnt">이달 0일</span>
-          <a class="open-link" href="intent://webview?url=https%3A%2F%2Fwww.lotteon.com%2Fm%2Flotteplus%2Fstamp%2Fmain%3Ftype%3Dshare%26ch_no%3D100279%26ch_dtl_no%3D1044428#Intent;scheme=onlotte;package=com.lotte;end">열기 ↗</a>
-        </div>
-        <svg class="stamp" viewBox="0 0 40 40" fill="none">
-          <circle cx="20" cy="20" r="17" stroke="currentColor" stroke-width="2.5" stroke-dasharray="3 2"/>
-          <path d="M12.5 20.5L17.5 25.5L28 14.5" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>
-      </div>
-      <div class="card" data-id="lotteon">
-        <div>
-          <div class="card-cat">쇼핑</div>
-          <div class="card-name">롯데온 출첵</div>
-        </div>
-        <div class="card-meta">
-          <span class="month-cnt">이달 0일</span>
-          <a class="open-link" href="intent://webview?url=https%3A%2F%2Fwww.lotteon.com%2Fm%2Fevent%2Fattendancezone%2FeventDtl%3FevNo%3DE20261228026888%26dp_infw_cd%3DEVTE20261228026888%26mall_no%3D1%26ch_no%3D100279%26ch_dtl_no%3D1000777#Intent;scheme=onlotte;package=com.lotte;end">열기 ↗</a>
-        </div>
-        <svg class="stamp" viewBox="0 0 40 40" fill="none">
-          <circle cx="20" cy="20" r="17" stroke="currentColor" stroke-width="2.5" stroke-dasharray="3 2"/>
-          <path d="M12.5 20.5L17.5 25.5L28 14.5" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>
-      </div>
-      <div class="card" data-id="emart">
-        <div>
-          <div class="card-cat">쇼핑</div>
-          <div class="card-name">이마트</div>
-        </div>
-        <div class="card-meta">
-          <span class="month-cnt">이달 0일</span>
-          <a class="open-link" href="intent://open_main_webpage/?link=https://eapp.emart.com/event/detail/emartAttendanceImprove202701.do?trcknCode=share_banner#Intent;scheme=emart-today;package=com.emart.today;S.browser_fallback_url=https%3A%2F%2Feapp.emart.com%2Fevent%2Fdetail%2FemartAttendanceImprove202701.do%3FtrcknCode%3Dshare_banner;end">열기 ↗</a>
-        </div>
-        <svg class="stamp" viewBox="0 0 40 40" fill="none">
-          <circle cx="20" cy="20" r="17" stroke="currentColor" stroke-width="2.5" stroke-dasharray="3 2"/>
-          <path d="M12.5 20.5L17.5 25.5L28 14.5" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>
-      </div>
-      <div class="card" data-id="ohouse">
-        <div>
-          <div class="card-cat">쇼핑</div>
-          <div class="card-name">오늘의집</div>
-        </div>
-        <div class="card-meta">
-          <span class="month-cnt">이달 0일</span>
-          <a class="open-link" href="intent://ohou.se/offerwall?path=/luckycheck#Intent;scheme=ohouseapp;package=net.bucketplace;end">열기 ↗</a>
-        </div>
-        <svg class="stamp" viewBox="0 0 40 40" fill="none">
-          <circle cx="20" cy="20" r="17" stroke="currentColor" stroke-width="2.5" stroke-dasharray="3 2"/>
-          <path d="M12.5 20.5L17.5 25.5L28 14.5" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>
-      </div>
-      <div class="card" data-id="cu">
-        <div>
-          <div class="card-cat">편의점</div>
-          <div class="card-name">씨유(포켓CU)</div>
-        </div>
-        <div class="card-meta">
-          <span class="month-cnt">이달 0일</span>
-          <a class="open-link" href="https://play.google.com/store/apps/details?id=com.bgfcu.membership">열기 ↗</a>
-        </div>
-        <svg class="stamp" viewBox="0 0 40 40" fill="none">
-          <circle cx="20" cy="20" r="17" stroke="currentColor" stroke-width="2.5" stroke-dasharray="3 2"/>
-          <path d="M12.5 20.5L17.5 25.5L28 14.5" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>
-      </div>
-      <div class="card" data-id="okcashbag">
-        <div>
-          <div class="card-cat">포인트</div>
-          <div class="card-name">OK캐쉬백</div>
-        </div>
-        <div class="card-meta">
-          <span class="month-cnt">이달 0일</span>
-          <a class="open-link" href="intent://com.skmc.okcashbag.home_google/detail/event?url=https%3A%2F%2Fwebview.okcashbag.com%2Fv1.0%2Ftodaychoice%2Fmain.html#Intent;scheme=ocbt;package=com.skmc.okcashbag.home_google;end">열기 ↗</a>
-        </div>
-        <svg class="stamp" viewBox="0 0 40 40" fill="none">
-          <circle cx="20" cy="20" r="17" stroke="currentColor" stroke-width="2.5" stroke-dasharray="3 2"/>
-          <path d="M12.5 20.5L17.5 25.5L28 14.5" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>
-      </div>
-      <div class="card" data-id="supersol">
-        <div>
-          <div class="card-cat">금융</div>
-          <div class="card-name">SOL 코스피종가</div>
-        </div>
-        <div class="card-meta">
-          <span class="month-cnt">이달 0일</span>
-          <a class="open-link" href="intent://SP0501H0031F02?code=UBWN1KD#Intent;scheme=shinhansol;package=com.shinhan.sbanking;end">열기 ↗</a>
-        </div>
-        <svg class="stamp" viewBox="0 0 40 40" fill="none">
-          <circle cx="20" cy="20" r="17" stroke="currentColor" stroke-width="2.5" stroke-dasharray="3 2"/>
-          <path d="M12.5 20.5L17.5 25.5L28 14.5" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>
-      </div>
-      <div class="card" data-id="paybooc">
-        <div>
-          <div class="card-cat">금융</div>
-          <div class="card-name">페이북</div>
-        </div>
-        <div class="card-meta">
-          <span class="month-cnt">이달 0일</span>
-          <a class="open-link" href="https://web.paybooc.co.kr/">열기 ↗</a>
-        </div>
-        <svg class="stamp" viewBox="0 0 40 40" fill="none">
-          <circle cx="20" cy="20" r="17" stroke="currentColor" stroke-width="2.5" stroke-dasharray="3 2"/>
-          <path d="M12.5 20.5L17.5 25.5L28 14.5" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>
-      </div>
-      <div class="card" data-id="monimo">
-        <div>
-          <div class="card-cat">금융</div>
-          <div class="card-name">모니머니</div>
-        </div>
-        <div class="card-meta">
-          <span class="month-cnt">이달 0일</span>
-          <a class="open-link" href="intent://adbrix?GNB=3000&amp;url=https%3A%2F%2Fm.monimo.com%2Fmonimo%2Fbenefit%2Fmission%2FPGIFPMCBenefitMissionStoreMain001#Intent;scheme=monimoapp;package=net.ib.android.smcard;end">열기 ↗</a>
-        </div>
-        <svg class="stamp" viewBox="0 0 40 40" fill="none">
-          <circle cx="20" cy="20" r="17" stroke="currentColor" stroke-width="2.5" stroke-dasharray="3 2"/>
-          <path d="M12.5 20.5L17.5 25.5L28 14.5" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>
-      </div>
-      <div class="card" data-id="damoum">
-        <div>
-          <div class="card-cat">결제</div>
-          <div class="card-name">다모음</div>
-        </div>
-        <div class="card-meta">
-          <span class="month-cnt">이달 0일</span>
-          <a class="open-link" href="intent://screen?screen_data=roulette#Intent;scheme=damoum;package=kr.danal.app.damoum;end">열기 ↗</a>
-        </div>
-        <svg class="stamp" viewBox="0 0 40 40" fill="none">
-          <circle cx="20" cy="20" r="17" stroke="currentColor" stroke-width="2.5" stroke-dasharray="3 2"/>
-          <path d="M12.5 20.5L17.5 25.5L28 14.5" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>
-      </div>
-      <div class="card" data-id="tiktok">
-        <div>
-          <div class="card-cat">리워드</div>
-          <div class="card-name">틱톡 출첵</div>
-        </div>
-        <div class="card-meta">
-          <span class="month-cnt">이달 0일</span>
-          <a class="open-link" href="intent://webview?url=https%3A%2F%2Finapp.tiktokv.com%2Ffalcon%2Fincentive_campaign%2Fgold_coin.html%3Fshould_full_screen%3D1%26hide_nav_bar%3D1%26__status_bar%3Dtrue#Intent;scheme=snssdk473824;package=com.ss.android.ugc.tiktok.lite;end">열기 ↗</a>
-        </div>
-        <svg class="stamp" viewBox="0 0 40 40" fill="none">
-          <circle cx="20" cy="20" r="17" stroke="currentColor" stroke-width="2.5" stroke-dasharray="3 2"/>
-          <path d="M12.5 20.5L17.5 25.5L28 14.5" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>
-      </div>
-      <div class="card" data-id="c_1796629401829">
-        <div>
-          <div class="card-cat">포인트</div>
-          <div class="card-name">페이북 캘린더</div>
-        </div>
-        <div class="card-meta">
-          <span class="month-cnt">이달 0일</span>
-          <a class="open-link" href="intent://callWebView=CxUksFyjzB1jJAjCsazkOw%3D%3D%7C%7ClandingId%7CP0643PG001P#Intent;scheme=ispmobile;package=kvp.jjy.MispAndroid320;end">열기 ↗</a>
-        </div>
-        <svg class="stamp" viewBox="0 0 40 40" fill="none">
-          <circle cx="20" cy="20" r="17" stroke="currentColor" stroke-width="2.5" stroke-dasharray="3 2"/>
-          <path d="M12.5 20.5L17.5 25.5L28 14.5" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>
-      </div>
-      <div class="card" data-id="c_1796629450220">
-        <div>
-          <div class="card-cat">금융</div>
-          <div class="card-name">SOL 출석퀴즈</div>
-        </div>
-        <div class="card-meta">
-          <span class="month-cnt">이달 0일</span>
-          <a class="open-link" href="intent://VU0001R0001F01?pid=GO0605S0001F01&amp;prdCode=2312160013#Intent;scheme=shinhansol;package=com.shinhan.sbanking;end">열기 ↗</a>
-        </div>
-        <svg class="stamp" viewBox="0 0 40 40" fill="none">
-          <circle cx="20" cy="20" r="17" stroke="currentColor" stroke-width="2.5" stroke-dasharray="3 2"/>
-          <path d="M12.5 20.5L17.5 25.5L28 14.5" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>
-      </div>
-      <div class="card" data-id="c_1796629742449">
-        <div>
-          <div class="card-cat">포인트</div>
-          <div class="card-name">SOL 처음크루</div>
-        </div>
-        <div class="card-meta">
-          <span class="month-cnt">이달 0일</span>
-          <a class="open-link" href="https://nsol.shinhan.com/link.html?pr_id=VU0001R0001F01&pid=GO0404S0001F01">열기 ↗</a>
-        </div>
-        <svg class="stamp" viewBox="0 0 40 40" fill="none">
-          <circle cx="20" cy="20" r="17" stroke="currentColor" stroke-width="2.5" stroke-dasharray="3 2"/>
-          <path d="M12.5 20.5L17.5 25.5L28 14.5" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>
-      </div>
-      <div class="card" data-id="c_1796629975724">
-        <div>
-          <div class="card-cat">포인트</div>
-          <div class="card-name">SOL 12월</div>
-        </div>
-        <div class="card-meta">
-          <span class="month-cnt">이달 0일</span>
-          <a class="open-link" href="https://nsol.shinhan.com/link.html?pr_id=SP1301H0012F01&evntSeq=11318">열기 ↗</a>
-        </div>
-        <svg class="stamp" viewBox="0 0 40 40" fill="none">
-          <circle cx="20" cy="20" r="17" stroke="currentColor" stroke-width="2.5" stroke-dasharray="3 2"/>
-          <path d="M12.5 20.5L17.5 25.5L28 14.5" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>
-      </div>
-      <div class="card" data-id="c_1796630067997">
-        <div>
-          <div class="card-cat">포인트</div>
-          <div class="card-name">페이북 출첵</div>
-        </div>
-        <div class="card-meta">
-          <span class="month-cnt">이달 0일</span>
-          <a class="open-link" href="intent://callWebView=CxUksFyjzB1jJAjCsazkOw%3D%3D%7C%7ClandingId%7CP0607PG001R#Intent;scheme=ispmobile;package=kvp.jjy.MispAndroid320;end">열기 ↗</a>
-        </div>
-        <svg class="stamp" viewBox="0 0 40 40" fill="none">
-          <circle cx="20" cy="20" r="17" stroke="currentColor" stroke-width="2.5" stroke-dasharray="3 2"/>
-          <path d="M12.5 20.5L17.5 25.5L28 14.5" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>
-      </div>
-      <div class="card" data-id="c_1796634747875">
-        <div>
-          <div class="card-cat">금융</div>
-          <div class="card-name">하나은행 출석체크</div>
-        </div>
-        <div class="card-meta">
-          <span class="month-cnt">이달 0일</span>
-          <a class="open-link" href="intent://open?screenId=LFNB0102003003&amp;query=%7B%22evntId%22%3A%2210300180%22%7D#Intent;scheme=hanabank-oqf;package=com.hanabank.oqf;end">열기 ↗</a>
-        </div>
-        <svg class="stamp" viewBox="0 0 40 40" fill="none">
-          <circle cx="20" cy="20" r="17" stroke="currentColor" stroke-width="2.5" stroke-dasharray="3 2"/>
-          <path d="M12.5 20.5L17.5 25.5L28 14.5" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>
-      </div>
-      <div class="card" data-id="c_1796634823986">
-        <div>
-          <div class="card-cat">금융</div>
-          <div class="card-name">SOL 밸런스게임</div>
-        </div>
-        <div class="card-meta">
-          <span class="month-cnt">이달 0일</span>
-          <a class="open-link" href="intent://SP1326S0001F01?prdCode=NSPC00000319#Intent;scheme=shinhansol;package=com.shinhan.sbanking;end">열기 ↗</a>
-        </div>
-        <svg class="stamp" viewBox="0 0 40 40" fill="none">
-          <circle cx="20" cy="20" r="17" stroke="currentColor" stroke-width="2.5" stroke-dasharray="3 2"/>
-          <path d="M12.5 20.5L17.5 25.5L28 14.5" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>
-      </div>
-      <div class="card" data-id="c_1796634961762">
-        <div>
-          <div class="card-cat">포인트</div>
-          <div class="card-name">H.point</div>
-        </div>
-        <div class="card-meta">
-          <span class="month-cnt">이달 0일</span>
-          <a class="open-link" href="intent://evntPtc?eventId=388513#Intent;scheme=hpoint;package=kr.co.hpoint.hdgm;end">열기 ↗</a>
-        </div>
-        <svg class="stamp" viewBox="0 0 40 40" fill="none">
-          <circle cx="20" cy="20" r="17" stroke="currentColor" stroke-width="2.5" stroke-dasharray="3 2"/>
-          <path d="M12.5 20.5L17.5 25.5L28 14.5" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>
-      </div>
-      <div class="card" data-id="c_1796635006198">
-        <div>
-          <div class="card-cat">금융</div>
-          <div class="card-name">하나은행 OX</div>
-        </div>
-        <div class="card-meta">
-          <span class="month-cnt">이달 0일</span>
-          <a class="open-link" href="intent://open?screenId=LFNB0102005001#Intent;scheme=hanabank-oqf;package=com.hanabank.oqf;end">열기 ↗</a>
-        </div>
-        <svg class="stamp" viewBox="0 0 40 40" fill="none">
-          <circle cx="20" cy="20" r="17" stroke="currentColor" stroke-width="2.5" stroke-dasharray="3 2"/>
-          <path d="M12.5 20.5L17.5 25.5L28 14.5" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>
-      </div>
-      <div class="card" data-id="c_1796635039575">
-        <div>
-          <div class="card-cat">금융</div>
-          <div class="card-name">케이뱅크 돈나무</div>
-        </div>
-        <div class="card-meta">
-          <span class="month-cnt">이달 0일</span>
-          <a class="open-link" href="https://m.kbanknow.com/banking/k/Qa3p3v2">열기 ↗</a>
-        </div>
-        <svg class="stamp" viewBox="0 0 40 40" fill="none">
-          <circle cx="20" cy="20" r="17" stroke="currentColor" stroke-width="2.5" stroke-dasharray="3 2"/>
-          <path d="M12.5 20.5L17.5 25.5L28 14.5" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>
-      </div>
-      <div class="card" data-id="c_1796635067575">
-        <div>
-          <div class="card-cat">금융</div>
-          <div class="card-name">SOL 룰렛</div>
-        </div>
-        <div class="card-meta">
-          <span class="month-cnt">이달 0일</span>
-          <a class="open-link" href="intent://SP1301H0012F01?evntSeq=10881#Intent;scheme=shinhansol;package=com.shinhan.sbanking;end">열기 ↗</a>
-        </div>
-        <svg class="stamp" viewBox="0 0 40 40" fill="none">
-          <circle cx="20" cy="20" r="17" stroke="currentColor" stroke-width="2.5" stroke-dasharray="3 2"/>
-          <path d="M12.5 20.5L17.5 25.5L28 14.5" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>
-      </div>
-      <div class="card" data-id="c_1796635113647">
-        <div>
-          <div class="card-cat">금융</div>
-          <div class="card-name">KB 머니트리</div>
-        </div>
-        <div class="card-meta">
-          <span class="month-cnt">이달 0일</span>
-          <a class="open-link" href="intent://call?cmd=move_to&amp;id=web&amp;url=/mquics?page=D016648#Intent;scheme=kbbank;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;package=com.kbstar.kbbank;end">열기 ↗</a>
-        </div>
-        <svg class="stamp" viewBox="0 0 40 40" fill="none">
-          <circle cx="20" cy="20" r="17" stroke="currentColor" stroke-width="2.5" stroke-dasharray="3 2"/>
-          <path d="M12.5 20.5L17.5 25.5L28 14.5" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>
-      </div>
-      <div class="card" data-id="c_1796635137979">
-        <div>
-          <div class="card-cat">쇼핑</div>
-          <div class="card-name">오늘의가든</div>
-        </div>
-        <div class="card-meta">
-          <span class="month-cnt">이달 0일</span>
-          <a class="open-link" href="intent://ohou.se/ogarden?referral_code=ZRyS1a7D&amp;link_source=friend#Intent;scheme=ohouseapp;package=net.bucketplace;end">열기 ↗</a>
-        </div>
-        <svg class="stamp" viewBox="0 0 40 40" fill="none">
-          <circle cx="20" cy="20" r="17" stroke="currentColor" stroke-width="2.5" stroke-dasharray="3 2"/>
-          <path d="M12.5 20.5L17.5 25.5L28 14.5" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>
-      </div>
-      <div class="card" data-id="c_1796636107486">
-        <div>
-          <div class="card-cat">필수!!리워드</div>
-          <div class="card-name">SOL 처음크루</div>
-        </div>
-        <div class="card-meta">
-          <span class="month-cnt">이달 0일</span>
-          <a class="open-link" href="intent://VU0001R0001F01?pid=GO0404S0001F01#Intent;scheme=shinhansol;package=com.shinhan.sbanking;end">열기 ↗</a>
-        </div>
-        <svg class="stamp" viewBox="0 0 40 40" fill="none">
-          <circle cx="20" cy="20" r="17" stroke="currentColor" stroke-width="2.5" stroke-dasharray="3 2"/>
-          <path d="M12.5 20.5L17.5 25.5L28 14.5" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>
-      </div>
-      <div class="card" data-id="c_1796642956166">
-        <div>
-          <div class="card-cat">출석체크</div>
-          <div class="card-name">CU 출첵</div>
-        </div>
-        <div class="card-meta">
-          <span class="month-cnt">이달 0일</span>
-          <a class="open-link" href="intent://deeplink?viewType=1&amp;viewUrl=/event/eventView/9005261211793#Intent;scheme=bgfcuk;package=com.bgfcu.membership;end">열기 ↗</a>
-        </div>
-        <svg class="stamp" viewBox="0 0 40 40" fill="none">
-          <circle cx="20" cy="20" r="17" stroke="currentColor" stroke-width="2.5" stroke-dasharray="3 2"/>
-          <path d="M12.5 20.5L17.5 25.5L28 14.5" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>
-      </div>
-      <div class="card" data-id="c_1796712310802">
-        <div>
-          <div class="card-cat">출석체크</div>
-          <div class="card-name">우체국뱅킹</div>
-        </div>
-        <div class="card-meta">
-          <span class="month-cnt">이달 0일</span>
-          <a class="open-link" href="intent://epost.link#Intent;scheme=com.epost.link://epost.link?starturl={&quot;sendData&quot;:%7B%22encType%22%3A%222%22%2C%22data%22%3A%22JTdCJTIyZG9tYWluJTIyJTNBJTIyaHR0cHMlM0ElMkYlMkZtLmVwb3N0YmFuay5nby5rciUyMiUyQyUyMnVybCUyMiUzQSUyMiUyRkVURVZETTAwQVMuZG8lMjIlMkMlMjJwYXJhbXMlMjIlM0ElN0IlMjJldmV0SWQlMjIlM0ElMjI2MjIlMjIlN0QlMkMlMjJtZXRob2QlMjIlM0ElMjJnZXQlMjIlMkMlMjJ0ZXN0JTIyJTNBJTdCJTdEJTdE%22%7D};package=com.epost.psf.sdsi;end">열기 ↗</a>
-        </div>
-        <svg class="stamp" viewBox="0 0 40 40" fill="none">
-          <circle cx="20" cy="20" r="17" stroke="currentColor" stroke-width="2.5" stroke-dasharray="3 2"/>
-          <path d="M12.5 20.5L17.5 25.5L28 14.5" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>
-      </div>
-      <div class="card" data-id="c_cherrywalk">
-        <div>
-          <div class="card-cat">출석체크</div>
-          <div class="card-name">체리워크</div>
-        </div>
-        <div class="card-meta">
-          <span class="month-cnt">이달 0일</span>
-          <a class="open-link" href="intent://public/andRed?url=%2F#Intent;scheme=cherry;package=net.e4net.cherry.e4netflavor;end">열기 ↗</a>
-        </div>
-        <svg class="stamp" viewBox="0 0 40 40" fill="none">
-          <circle cx="20" cy="20" r="17" stroke="currentColor" stroke-width="2.5" stroke-dasharray="3 2"/>
-          <path d="M12.5 20.5L17.5 25.5L28 14.5" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>
-      </div>
-      <div class="card" data-id="c_samsungfire_lounge">
-        <div>
-          <div class="card-cat">출석체크</div>
-          <div class="card-name">삼성화재 라운지</div>
-        </div>
-        <div class="card-meta">
-          <span class="month-cnt">이달 0일</span>
-          <a class="open-link" href="intent://chac?url=/care/mobile/service/dock/myHome/?returnYn=Y#Intent;scheme=samsungfirechac;package=sam.myanycar.samsungFire;end">열기 ↗</a>
-        </div>
-        <svg class="stamp" viewBox="0 0 40 40" fill="none">
-          <circle cx="20" cy="20" r="17" stroke="currentColor" stroke-width="2.5" stroke-dasharray="3 2"/>
-          <path d="M12.5 20.5L17.5 25.5L28 14.5" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>
-      </div>
-      <div class="card" data-id="c_kb_checkin">
-        <div>
-          <div class="card-cat">출석체크</div>
-          <div class="card-name">KB 출석체크</div>
-        </div>
-        <div class="card-meta">
-          <span class="month-cnt">이달 0일</span>
-          <a class="open-link" href="intent://call?cmd=move_to&amp;id=web&amp;url=/mquics?page=#Intent;scheme=kbbank;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;package=com.kbstar.kbbank;end">열기 ↗</a>
-        </div>
-        <svg class="stamp" viewBox="0 0 40 40" fill="none">
-          <circle cx="20" cy="20" r="17" stroke="currentColor" stroke-width="2.5" stroke-dasharray="3 2"/>
-          <path d="M12.5 20.5L17.5 25.5L28 14.5" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>
-      </div>
-      <div class="card" data-id="c_kbpay">
-        <div>
-          <div class="card-cat">출석체크</div>
-          <div class="card-name">KB Pay</div>
-        </div>
-        <div class="card-meta">
-          <span class="month-cnt">이달 0일</span>
-          <a class="open-link" href="intent://#Intent;scheme=kbpay-kbkookmincard;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;package=com.kbcard.cxh.appcard;end">열기 ↗</a>
-        </div>
-        <svg class="stamp" viewBox="0 0 40 40" fill="none">
-          <circle cx="20" cy="20" r="17" stroke="currentColor" stroke-width="2.5" stroke-dasharray="3 2"/>
-          <path d="M12.5 20.5L17.5 25.5L28 14.5" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>
-      </div>
-      <div class="card" data-id="c_shinhancard_quiz">
-        <div>
-          <div class="card-cat">출석체크</div>
-          <div class="card-name">신한카드 퀴즈</div>
-        </div>
-        <div class="card-meta">
-          <span class="month-cnt">이달 0일</span>
-          <a class="open-link" href="intent://goto_screen?screenid=NATIVE%7CRBFNA8021X01#Intent;scheme=shinhan-appcard;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;package=com.shcard.smartpay;end">열기 ↗</a>
-        </div>
-        <svg class="stamp" viewBox="0 0 40 40" fill="none">
-          <circle cx="20" cy="20" r="17" stroke="currentColor" stroke-width="2.5" stroke-dasharray="3 2"/>
-          <path d="M12.5 20.5L17.5 25.5L28 14.5" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>
-      </div>
-      <div class="card" data-id="c_thehyundai_hi">
-        <div>
-          <div class="card-cat">출석체크</div>
-          <div class="card-name">더현대 Hi</div>
-        </div>
-        <div class="card-meta">
-          <span class="month-cnt">이달 0일</span>
-          <a class="open-link" href="intent:///promotion/event/detail?eventNo=00011338#Intent;scheme=ncpapp;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;package=com.hdmallapp.thehyundai;S.browser_fallback_url=https%3A%2F%2Fhi.thehyundai.com%2Fpromotion%2Fevent%2Fdetail%3FeventNo%3D00011338;end">열기 ↗</a>
-        </div>
-        <svg class="stamp" viewBox="0 0 40 40" fill="none">
-          <circle cx="20" cy="20" r="17" stroke="currentColor" stroke-width="2.5" stroke-dasharray="3 2"/>
-          <path d="M12.5 20.5L17.5 25.5L28 14.5" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>
-      </div>
-      <div class="card" data-id="apti">
-        <div>
-          <div class="card-cat">출석체크</div>
-          <div class="card-name">아파트아이</div>
-        </div>
-        <div class="card-meta">
-          <span class="month-cnt">이달 0일</span>
-          <a class="open-link" href="intent://aptip.app?link=https%3A%2F%2Fazweb.apti.co.kr%2Fv2f%2Fcash%2Fcash_save#Intent;scheme=aptip;package=aptip.app;end">열기 ↗</a>
-        </div>
-        <svg class="stamp" viewBox="0 0 40 40" fill="none">
-          <circle cx="20" cy="20" r="17" stroke="currentColor" stroke-width="2.5" stroke-dasharray="3 2"/>
-          <path d="M12.5 20.5L17.5 25.5L28 14.5" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>
-      </div>
-      <div class="card" data-id="c_honeydeal">
-        <div>
-          <div class="card-cat">출석체크</div>
-          <div class="card-name">꿀딜</div>
-        </div>
-        <div class="card-meta">
-          <span class="month-cnt">이달 0일</span>
-          <a class="open-link" href="intent://benefits#Intent;scheme=honeydeal;package=com.sortSelect.honeyDealApp;end">열기 ↗</a>
-        </div>
-        <svg class="stamp" viewBox="0 0 40 40" fill="none">
-          <circle cx="20" cy="20" r="17" stroke="currentColor" stroke-width="2.5" stroke-dasharray="3 2"/>
-          <path d="M12.5 20.5L17.5 25.5L28 14.5" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>
-      </div>
-      <div class="card" data-id="c_sfmi_ganpyesin">
-        <div>
-          <div class="card-cat">이벤트</div>
-          <div class="card-name">삼성화재 간폐신</div>
-        </div>
-        <div class="card-meta">
-          <span class="month-cnt">이달 0일</span>
-          <a class="open-link" href="https://ganpyesin.sfmi.co.kr/">열기 ↗</a>
-        </div>
-        <svg class="stamp" viewBox="0 0 40 40" fill="none">
-          <circle cx="20" cy="20" r="17" stroke="currentColor" stroke-width="2.5" stroke-dasharray="3 2"/>
-          <path d="M12.5 20.5L17.5 25.5L28 14.5" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>
-      </div>
-      <div class="card" data-id="c_lottecard_1dding">
-        <div>
-          <div class="card-cat">출석체크</div>
-          <div class="card-name">롯데카드 1일 1띵</div>
-        </div>
-        <div class="card-meta">
-          <span class="month-cnt">이달 0일</span>
-          <a class="open-link" href="intent://?af_ad=ds_test4&amp;af_android_url=https%3A%2F%2Flocashop.lottecard.co.kr%2Fevent%2Fdetail%3FevtNo%3D11630&amp;af_channel=ds_test3&amp;af_deeplink=true&amp;af_dp=lotteappcard%3A%2F%2F&amp;af_ios_url=https%3A%2F%2Flocashop.lottecard.co.kr%2Fevent%2Fdetail%3FevtNo%3D11630&amp;af_xp=custom&amp;campaign=%2Fcommon%2Fapplink&amp;deep_link_value=https%3A%2F%2Flottecard.onelink.me%2Floca%2Finternal%3Furl%3Dhttps%3A%2F%2Flocashop.lottecard.co.kr%2Fevent%2Fdetail%3FevtNo%3D11630&amp;media_source=ol_locashop#Intent;scheme=lotteappcard;package=com.lcacApp;end">열기 ↗</a>
-        </div>
-        <svg class="stamp" viewBox="0 0 40 40" fill="none">
-          <circle cx="20" cy="20" r="17" stroke="currentColor" stroke-width="2.5" stroke-dasharray="3 2"/>
-          <path d="M12.5 20.5L17.5 25.5L28 14.5" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>
-      </div>
-      <div class="card" data-id="c_lg_quiz">
-        <div>
-          <div class="card-cat">퀴즈·게임</div>
-          <div class="card-name">LG 알쓸엘잡 퀴즈</div>
-        </div>
-        <div class="card-meta">
-          <span class="month-cnt">이달 0일</span>
-          <a class="open-link" href="intent://?af_deeplink=true&amp;af_dp=onelink-emapp%3A%2F%2F&amp;af_xp=custom&amp;campaign=None&amp;deep_link_value=%2Findex.html%3Fwv%3Dhttps%3A%2F%2Fevent.ext.membership.lge.co.kr%2Fquiz-2026-dec-w5&amp;media_source=Custom-experience_21_Aug_2024&amp;onelink_id=vF8T&amp;shortlink=7bmtbibt&amp;source_caller=ui#Intent;scheme=onelink-emapp;package=com.lge.lgemembership;end">열기 ↗</a>
-        </div>
-        <svg class="stamp" viewBox="0 0 40 40" fill="none">
-          <circle cx="20" cy="20" r="17" stroke="currentColor" stroke-width="2.5" stroke-dasharray="3 2"/>
-          <path d="M12.5 20.5L17.5 25.5L28 14.5" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>
-      </div>
-      <div class="card" data-id="c_cjone_roulette">
-        <div>
-          <div class="card-cat">출석체크</div>
-          <div class="card-name">CJ ONE 매일룰렛</div>
-        </div>
-        <div class="card-meta">
-          <span class="month-cnt">이달 0일</span>
-          <a class="open-link" href="intent://webtoapp?action=M160006&amp;evt_seq=20261130172500030206&amp;apiver=3.0.0#Intent;scheme=cjonecard;package=kr.co.ivlog.mobile.app.cjonecard;end">열기 ↗</a>
-        </div>
-        <svg class="stamp" viewBox="0 0 40 40" fill="none">
-          <circle cx="20" cy="20" r="17" stroke="currentColor" stroke-width="2.5" stroke-dasharray="3 2"/>
-          <path d="M12.5 20.5L17.5 25.5L28 14.5" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>
-      </div>
-      <div class="card" data-id="c_lpoint_daily">
-        <div>
-          <div class="card-cat">출석체크</div>
-          <div class="card-name">L.POINT 출석체크</div>
-        </div>
-        <div class="card-meta">
-          <span class="month-cnt">이달 0일</span>
-          <a class="open-link" href="intent://comm?type=webview&amp;url=/app/benefit/LABA400300.do#Intent;scheme=lottemembers;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;package=com.lottemembers.android;end">열기 ↗</a>
-        </div>
-        <svg class="stamp" viewBox="0 0 40 40" fill="none">
-          <circle cx="20" cy="20" r="17" stroke="currentColor" stroke-width="2.5" stroke-dasharray="3 2"/>
-          <path d="M12.5 20.5L17.5 25.5L28 14.5" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>
-      </div>
-      <div class="card" data-id="c_smartparcel">
-        <div>
-          <div class="card-cat">출석체크</div>
-          <div class="card-name">스마트택배 (스택)</div>
-        </div>
-        <div class="card-meta">
-          <span class="month-cnt">이달 0일</span>
-          <a class="open-link" href="intent://#Intent;scheme=smartparcel;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;package=com.sweettracker.smartparcel;end">열기 ↗</a>
-        </div>
-        <svg class="stamp" viewBox="0 0 40 40" fill="none">
-          <circle cx="20" cy="20" r="17" stroke="currentColor" stroke-width="2.5" stroke-dasharray="3 2"/>
-          <path d="M12.5 20.5L17.5 25.5L28 14.5" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>
-      </div>
-      <div class="card" data-id="c_kakaobank_checkin">
-        <div>
-          <div class="card-cat">출석체크</div>
-          <div class="card-name">카카오뱅크 출석체크</div>
-        </div>
-        <div class="card-meta">
-          <span class="month-cnt">이달 0일</span>
-          <a class="open-link" href="intent://benefit?type=detail&amp;bnf_id=469&amp;af_deeplink=true&amp;af_dp=kakaobank%3A%2F%2Fbenefit%3Ftype%3Ddetail%26bnf_id%3D469&amp;af_reengagement_window=30d&amp;af_xp=custom&amp;campaign=2612_dailycheck&amp;is_retargeting=true&amp;media_source=share&amp;onelink_id=0qMi&amp;shortlink=18lpi3ef&amp;source_caller=ui#Intent;scheme=kakaobank;package=com.kakaobank.channel;end">열기 ↗</a>
-        </div>
-        <svg class="stamp" viewBox="0 0 40 40" fill="none">
-          <circle cx="20" cy="20" r="17" stroke="currentColor" stroke-width="2.5" stroke-dasharray="3 2"/>
-          <path d="M12.5 20.5L17.5 25.5L28 14.5" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>
-      </div>
-      <div class="card" data-id="c_kakaobank_oxquiz">
-        <div>
-          <div class="card-cat">퀴즈·게임</div>
-          <div class="card-name">카카오뱅크 OX퀴즈</div>
-        </div>
-        <div class="card-meta">
-          <span class="month-cnt">이달 0일</span>
-          <a class="open-link" href="intent://kai?type=load&amp;url=https%3A%2F%2Fm.kakaobankcontent.com%2Fservices%2Fquiz%2Fox&amp;cani_pid=EVKOX1&amp;af_deeplink=true&amp;af_dp=kakaobank%3A%2F%2Fkai%3Ftype%3Dload%26url%3Dhttps%253A%252F%252Fm.kakaobankcontent.com%252Fservices%252Fquiz%252Fox%26cani_pid%3DEVKOX1&amp;af_xp=custom&amp;campaign=oxquiz&amp;media_source=share&amp;onelink_id=0qMi&amp;shortlink=v8v1h2j8&amp;source_caller=ui#Intent;scheme=kakaobank;package=com.kakaobank.channel;end">열기 ↗</a>
-        </div>
-        <svg class="stamp" viewBox="0 0 40 40" fill="none">
-          <circle cx="20" cy="20" r="17" stroke="currentColor" stroke-width="2.5" stroke-dasharray="3 2"/>
-          <path d="M12.5 20.5L17.5 25.5L28 14.5" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>
-      </div>
-      <div class="card" data-id="c_hana_newyear_money">
-        <div>
-          <div class="card-cat">이벤트</div>
-          <div class="card-name">하나카드 새해 첫 용돈</div>
-        </div>
-        <div class="card-meta">
-          <span class="month-cnt">이달 0일</span>
-          <a class="open-link" href="https://m.hanacard.co.kr/MKMAGAZINEWM.web?url=/MKEVT1010M.web?EVN_SEQ=60736">열기 ↗</a>
-        </div>
-        <svg class="stamp" viewBox="0 0 40 40" fill="none">
-          <circle cx="20" cy="20" r="17" stroke="currentColor" stroke-width="2.5" stroke-dasharray="3 2"/>
-          <path d="M12.5 20.5L17.5 25.5L28 14.5" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>
-      </div>
-      <div class="card" data-id="c_supersol_33game">
-        <div>
-          <div class="card-cat">퀴즈·게임</div>
-          <div class="card-name">슈퍼SOL 삼삼오락실</div>
-        </div>
-        <div class="card-meta">
-          <span class="month-cnt">이달 0일</span>
-          <a class="open-link" href="intent://SP5001S0001F01#Intent;scheme=supersol;package=com.shinhan.sbanking;end">열기 ↗</a>
-        </div>
-        <svg class="stamp" viewBox="0 0 40 40" fill="none">
-          <circle cx="20" cy="20" r="17" stroke="currentColor" stroke-width="2.5" stroke-dasharray="3 2"/>
-          <path d="M12.5 20.5L17.5 25.5L28 14.5" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>
-      </div>
-      <div class="empty-msg" id="emptyMsg" style="display: none;"></div>
+        <section class="month-card">
+          <div class="month-head">
+            <div class="month-title" id="monthTitle">이번 달 출석 기록</div>
+            <div class="month-total" id="monthTotal">누적 0회</div>
+          </div>
+          <div class="cal-dots" id="calDots"></div>
+        </section>
       </section>
-    </section>
-
-    <section class="resting-apps" id="restingAppsSection" style="display: none;">
-      <button type="button" class="resting-apps-toggle" id="restingAppsToggle">
-        <span id="restingAppsTitle">🌙 지금은 쉬어요 (0)</span>
-        <span id="restingAppsArrow">펼치기 ▾</span>
-      </button>
-      <div class="resting-apps-body" id="restingAppsBody">
-        <div class="resting-apps-note" id="restingAppsNote" style="display: none;"></div>
-        <div class="resting-apps-grid" id="restingAppsGrid"></div>
-        <div class="resting-apps-list" id="restingAppsList"></div>
-      </div>
-    </section>
-
-    <section class="month-card">
-      <div class="month-head">
-        <div class="month-title" id="monthTitle">이번 달 출석 기록</div>
-        <div class="month-total" id="monthTotal">누적 0회</div>
-      </div>
-      <div class="cal-dots" id="calDots"></div>
-    </section>
+      <section class="sector-panel" id="panelWalk" data-panel="walk" role="tabpanel" aria-label="걷기">
+        <section class="sector" id="walkSector">
+          <div class="sector-head">
+            <div class="sector-title">🚶 걷기 <span class="sector-count" id="walkCount">0 / 0</span></div>
+          </div>
+        <section class="steps-card" id="stepsCard">
+          <div class="steps-head">
+            <div class="steps-title">🚶 오늘 걸음수 리워드 <span class="steps-month" id="stepsRatio"></span></div>
+            <div class="steps-month" id="stepsMonthCnt">이달 0일</div>
+          </div>
+          <div class="steps-sub-list" id="stepsSubList"></div>
+          <div class="sync-banner" id="stepsSyncBanner" style="margin-bottom: 10px;">
+            <span>새로 넣거나 바꾼 걸음수 링크는 아래 버튼을 눌러야 바로 열려요.</span>
+            <a class="sync-btn" href="prompt:걸음수 리워드에 새로 넣거나 바꾼 링크를 열리게 반영해 줘">링크 반영하기 ↗</a>
+          </div>
+          <div id="staticStepAnchors" style="display:none;">
+            <a href="intent://call?cmd=move_to&amp;id=web&amp;url=/mquics?page=D019873&amp;urlparam=#Intent;scheme=kbbank;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;package=com.kbstar.kbbank;end">KB</a>
+            <a href="intent://adbrix?GNB=3000#Intent;scheme=monimoapp;package=net.ib.android.smcard;end">모니모 걷기</a>
+            <a href="seoulhealthcare://startApp">손목닥터9988</a>
+            <a href="https://s.kbanknow.com/itNlF7d">케이뱅크</a>
+          </div>
+          <div class="steps-body" id="stepsToggleBtn" role="button" tabindex="0">
+            <div>
+              <div class="steps-check-title" id="stepsCheckTitle">만보기 · 걸음수 목표 체크</div>
+              <div class="steps-check-sub" id="stepsCheckSub">아래에 리워드 앱을 추가할 수도 있어요</div>
+            </div>
+            <span class="steps-badge" id="stepsBadge">미완료</span>
+          </div>
+          <form class="steps-add-row" id="stepsAddForm">
+            <input type="text" class="steps-add-input" id="stepsNewName" placeholder="걸음수 앱 추가 (예: 토스 만보기)" maxlength="24" />
+            <button type="submit" class="steps-add-btn">+ 추가</button>
+            <input type="text" class="steps-add-input steps-add-url" id="stepsNewUrl" placeholder="바로가기 링크 (선택, https://...)" />
+          </form>
+          <div class="steps-alarm-row">
+            <label class="steps-alarm-left" for="stepsAlarmTime">
+              <span>🔔 밤 알림</span>
+              <input type="time" class="steps-alarm-input" id="stepsAlarmTime" value="22:00" />
+            </label>
+            <a class="steps-sync-link" id="stepsSyncLink" href="prompt:출석체크 보드의 걸음수 밤 알림 시간 변경 반영해 줘.">알림 시간 반영 ↗</a>
+            <button type="button" class="steps-test-btn" id="stepsTestNotifBtn">🔔 알림 테스트</button>
+          </div>
+        </section>
+        </section>
+      </section>
+    </div>
 
   </div>
 
@@ -4880,8 +4906,8 @@
     let currentFilter = 'all';
     let currentCatFilter = 'all';
     let reorderMode = false;
-    // 상단 분류 탭: 'all'(전체) | 'checkin'(✅ 출석체크) | 'walk'(🚶 걷기)
-    let topTab = 'all';
+    // 상단 분류 탭: 'apptech'(✅ 앱테크 · 모든 활성 앱) | 'walk'(🚶 걷기)
+    let topTab = 'apptech';
 
     function getAppsOrder() {
       const raw = localStorage.getItem('apps_order');
@@ -6048,6 +6074,7 @@
       const emptyMsg = document.getElementById('emptyMsg');
       grid.classList.toggle('reorder-mode', reorderMode);
       if (checkinGrid) checkinGrid.classList.toggle('reorder-mode', reorderMode);
+      syncPagerLock();
       const orderToggleBtn = document.getElementById('orderToggle');
       if (orderToggleBtn) {
         orderToggleBtn.classList.toggle('active', reorderMode);
@@ -6087,11 +6114,10 @@
           (currentFilter === 'todo' && !done) ||
           (currentFilter === 'done' && done);
         const matchCat = currentCatFilter === 'all' || app.cat === currentCatFilter;
-        // 상단 분류 탭: 전체=한 그리드에 모든 앱, 출석체크=출석체크 앱만, 걷기=앱 카드 숨김
-        const show = topTab === 'checkin'
-          ? (!isRestToday && isCheckinApp)
-          : (topTab === 'walk' ? false : (!isRestToday && matchStatus && matchCat));
-        const goCheckinGrid = topTab === 'checkin' && isCheckinApp;
+        // 좌우 페이저의 두 패널은 항상 함께 렌더링되므로 앱테크 그리드는 탭과 무관하게
+        // 모든 활성 앱을 상태·분류 필터에 맞춰 표시한다(걷기는 별도 패널의 #walkSector).
+        const show = !isRestToday && matchStatus && matchCat;
+        const goCheckinGrid = false; // 출석체크 전용 탭이 없어져 모든 카드는 #grid(앱테크 패널)에 그린다
 
         const def = defMap.get(app.id);
         let card = def ? document.querySelector(`.card[data-id="${app.id}"]`) : null;
@@ -6182,51 +6208,14 @@
       grid.appendChild(emptyMsg);
       if (checkinGrid && checkinEmpty) checkinGrid.appendChild(checkinEmpty);
 
-      // 상단 분류 탭(전체 · ✅ 출석체크 · 🚶 걷기)에 따른 표시 전환
-      const walkSector = document.getElementById('walkSector');
-      const checkinSector = document.getElementById('checkinSector');
-      const otherSector = document.getElementById('otherSector');
+      // ✅ 앱테크 · 🚶 걷기 두 패널은 좌우 스크롤 페이저 안에 항상 나란히 렌더링된다.
+      // (예전 상단 탭의 display 전환은 페이저 스와이프·탭 클릭 전환으로 대체)
       const otherSectorHead = document.getElementById('otherSectorHead');
-      const checkinBody = document.getElementById('checkinBody');
-      const checkinCount = document.getElementById('checkinCount');
-      const checkinToggle = document.getElementById('checkinToggle');
-      const isAllTab = topTab === 'all';
-      const isCheckinTab = topTab === 'checkin';
-      const isWalkTab = topTab === 'walk';
-
-      if (walkSector) walkSector.style.display = isWalkTab ? '' : 'none';
-      if (checkinSector) checkinSector.style.display = isCheckinTab ? '' : 'none';
-      if (otherSector) otherSector.style.display = isAllTab ? '' : 'none';
+      const checkinSector = document.getElementById('checkinSector');
       if (otherSectorHead) otherSectorHead.style.display = 'none';
-      if (checkinBody) checkinBody.style.display = '';
-      if (checkinCount) {
-        checkinCount.textContent = `${checkinDone} / ${checkinTotal}`;
-        checkinCount.classList.toggle('all-done', checkinTotal > 0 && checkinDone === checkinTotal);
-      }
-      if (checkinToggle) {
-        checkinToggle.style.display = 'none';
-        checkinToggle.setAttribute('aria-expanded', 'true');
-      }
-      if (checkinEmpty) {
-        if (isCheckinTab && checkinVisibleCount === 0) {
-          checkinEmpty.style.display = '';
-          checkinEmpty.textContent = '표시할 출석체크 앱이 없어요.';
-        } else {
-          checkinEmpty.style.display = 'none';
-        }
-      }
+      if (checkinSector) checkinSector.style.display = 'none';
 
-      // 전체 탭에서만 보이는 조작 영역(상태 필터·분류 바·추가·월 기록)
-      const controlsEl = document.querySelector('.controls');
-      if (controlsEl) controlsEl.style.display = isAllTab ? '' : 'none';
-      const catBarEl = document.getElementById('catBar');
-      if (catBarEl) catBarEl.style.display = isAllTab ? '' : 'none';
-      const addBoxEl = document.getElementById('addBox');
-      if (addBoxEl) addBoxEl.style.display = isAllTab ? '' : 'none';
-      const monthCardEl = document.querySelector('.month-card');
-      if (monthCardEl) monthCardEl.style.display = isAllTab ? '' : 'none';
-
-      if (isAllTab && gridVisibleCount === 0) {
+      if (gridVisibleCount === 0) {
         emptyMsg.style.display = '';
         emptyMsg.textContent = currentFilter === 'todo'
           ? '오늘 출석체크를 전부 끝냈어요! 🎉'
@@ -6252,15 +6241,13 @@
       const syncBanner = document.getElementById('syncBanner');
       if (syncBanner) {
         syncBanner.classList.toggle('show', needsSync);
-        syncBanner.style.display = isAllTab ? '' : 'none';
+        syncBanner.style.display = '';
       }
 
       renderSeqBar(apps);
       renderCalendar(apps);
       renderRestingApps();
-      // 🌙 지금은 쉬어요 칸은 전체 탭에서만 보여 준다
-      const restingSection = document.getElementById('restingAppsSection');
-      if (restingSection && !isAllTab) restingSection.style.display = 'none';
+      syncPagerHeight();
     }
 
     function getSeqPassed() {
@@ -6805,28 +6792,191 @@
       });
     }
 
-    // 상단 분류 탭 전환 (전체 / ✅ 출석체크 / 🚶 걷기)
+    // ── 상단 분류 탭 + 좌우 스크롤 페이저 (✅ 앱테크 ↔ 🚶 걷기) ──
+    const PAGER_TABS = ['apptech', 'walk'];
+    const PAGER_PANEL_IDS = { apptech: 'panelApptech', walk: 'panelWalk' };
+    let pagerScrollRaf = 0;
+    let pagerAutoUntil = 0;
+    let pagerAutoTimer = null;
+
+    function getPager() {
+      return document.getElementById('sectorPager');
+    }
+
+    function pagerIndexFor(tab) {
+      const idx = PAGER_TABS.indexOf(tab);
+      return idx < 0 ? 0 : idx;
+    }
+
     function syncTopTabButtons() {
       document.querySelectorAll('#topSectorTabs .top-tab').forEach(b => {
         const on = b.dataset.topTab === topTab;
         b.classList.toggle('active', on);
         b.setAttribute('aria-selected', on ? 'true' : 'false');
       });
+      const pager = getPager();
+      if (pager) pager.dataset.activeTab = topTab;
     }
+
+    // 페이저 높이를 '지금 보고 있는 패널' 높이에 맞춘다(다른 패널이 길어 아래 빈 여백이 생기지 않게).
+    function syncPagerHeight() {
+      const pager = getPager();
+      if (!pager) return;
+      const panel = document.getElementById(PAGER_PANEL_IDS[topTab] || PAGER_PANEL_IDS.apptech);
+      if (!panel) return;
+      const h = Math.ceil(panel.getBoundingClientRect().height);
+      if (h > 0) pager.style.height = h + 'px';
+    }
+
+    // 카드 순서 편집(길게 눌러 드래그 정렬) 중에는 페이저 좌우 스와이프를 잠근다.
+    function syncPagerLock() {
+      const pager = getPager();
+      if (!pager) return;
+      pager.classList.toggle('pager-locked', !!reorderMode);
+    }
+
+    function scrollPagerToTab(tab, smooth) {
+      const pager = getPager();
+      if (!pager) return;
+      const left = pagerIndexFor(tab) * pager.clientWidth;
+      if (pagerAutoTimer) clearTimeout(pagerAutoTimer);
+      if (smooth) {
+        pagerAutoUntil = Date.now() + 700;
+        try {
+          pager.scrollTo({ left, behavior: 'smooth' });
+        } catch (_) {
+          pager.scrollLeft = left;
+        }
+        pagerAutoTimer = setTimeout(() => {
+          pagerAutoUntil = 0;
+          syncPagerHeight();
+        }, 760);
+      } else {
+        pager.scrollLeft = left;
+      }
+    }
+
+    function resetFiltersForTabSwitch() {
+      currentFilter = 'all';
+      currentCatFilter = 'all';
+      reorderMode = false;
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.filter === 'all'));
+      syncPagerLock();
+    }
+
+    // 탭 상태 반영(탭 클릭·손가락 스와이프 공용)
+    function applyTopTab(next) {
+      const nextTab = PAGER_TABS.includes(next) ? next : 'apptech';
+      if (nextTab === topTab) {
+        syncTopTabButtons();
+        return;
+      }
+      topTab = nextTab;
+      resetFiltersForTabSwitch();
+      syncTopTabButtons();
+      syncPagerHeight();
+      render();
+    }
+
+    function pagerTabFromScroll() {
+      const pager = getPager();
+      if (!pager) return topTab;
+      const w = pager.clientWidth || 1;
+      const idx = Math.round(pager.scrollLeft / w);
+      return PAGER_TABS[Math.max(0, Math.min(PAGER_TABS.length - 1, idx))];
+    }
+
+    (function initSectorPager() {
+      const pager = getPager();
+      if (!pager) return;
+
+      // 손가락 좌우 스크롤(스냅 이동 포함) 중 현재 패널을 감지해 topTab·탭 버튼을 실시간 동기화.
+      pager.addEventListener('scroll', () => {
+        if (pagerScrollRaf) return;
+        pagerScrollRaf = requestAnimationFrame(() => {
+          pagerScrollRaf = 0;
+          if (Date.now() < pagerAutoUntil) return; // 탭 클릭으로 인한 부드러운 스크롤 중간값은 무시
+          const next = pagerTabFromScroll();
+          if (next && next !== topTab) applyTopTab(next);
+        });
+      }, { passive: true });
+
+      // 스냅이 끝난 시점에 한 번 더 맞춘다.
+      pager.addEventListener('scrollend', () => {
+        pagerAutoUntil = 0;
+        const next = pagerTabFromScroll();
+        if (next && next !== topTab) applyTopTab(next);
+        else syncPagerHeight();
+      });
+
+      // 패널 높이가 바뀌면(필터·접기·걸음수 항목 변경 등) 현재 패널 기준으로 페이저 높이를 다시 맞춘다.
+      if (typeof ResizeObserver === 'function') {
+        try {
+          const ro = new ResizeObserver(() => syncPagerHeight());
+          Object.keys(PAGER_PANEL_IDS).forEach(k => {
+            const p = document.getElementById(PAGER_PANEL_IDS[k]);
+            if (p) ro.observe(p);
+          });
+        } catch (_) {}
+      }
+      window.addEventListener('resize', () => {
+        pager.scrollLeft = pagerIndexFor(topTab) * pager.clientWidth;
+        syncPagerHeight();
+      });
+      syncTopTabButtons();
+      syncPagerLock();
+      syncPagerHeight();
+    })();
 
     document.querySelectorAll('#topSectorTabs .top-tab').forEach(btn => {
       btn.addEventListener('click', () => {
-        const next = btn.dataset.topTab || 'all';
-        if (next === topTab) return;
-        topTab = next;
-        currentFilter = 'all';
-        currentCatFilter = 'all';
-        reorderMode = false;
-        document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.filter === 'all'));
-        syncTopTabButtons();
-        render();
+        const next = btn.dataset.topTab || 'apptech';
+        applyTopTab(next);
+        scrollPagerToTab(next, true);
       });
     });
+
+    // ✏️ 피클 열기: href(intent://…피클 앱 실행)는 그대로 두고, 누를 때 피클 앱을 열기 직전에
+    // 클립보드로 '[DailyCheck 문의] ' 문구를 복사해 피클 채팅에 바로 붙여넣을 수 있게 한다.
+    const PICKLE_INQUIRY_PREFIX = '[DailyCheck 문의] ';
+    function copyTextToClipboard(text) {
+      const legacyCopy = () => {
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.setAttribute('readonly', '');
+          ta.style.position = 'fixed';
+          ta.style.top = '-1000px';
+          ta.style.left = '-1000px';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.focus();
+          ta.select();
+          try { ta.setSelectionRange(0, text.length); } catch (_) {}
+          let ok = false;
+          try { ok = document.execCommand('copy'); } catch (_) { ok = false; }
+          document.body.removeChild(ta);
+          return ok;
+        } catch (_) {
+          return false;
+        }
+      };
+      try {
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+          return navigator.clipboard.writeText(text).then(() => true).catch(() => legacyCopy());
+        }
+      } catch (_) {}
+      return Promise.resolve(legacyCopy());
+    }
+
+    const openPickleBtnEl = document.getElementById('openPickleBtn');
+    if (openPickleBtnEl) {
+      openPickleBtnEl.addEventListener('click', () => {
+        // e.preventDefault()는 하지 않는다 — 피클 앱을 여는 intent:// 링크가 그대로 동작해야 한다.
+        copyTextToClipboard(PICKLE_INQUIRY_PREFIX);
+        showToast('문의 문구를 복사했어요. 피클에서 붙여넣기 해 주세요');
+      });
+    }
 
     let editingApp = null;
     let editingWeekdayOnly = false;
