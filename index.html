@@ -1093,6 +1093,54 @@
       margin-left: 4px;
     }
 
+    /* 상단 분류 탭 (전체 / ✅ 출석체크 / 🚶 걷기) */
+    .top-tabs {
+      display: flex;
+      gap: 6px;
+      width: 100%;
+      margin-bottom: 12px;
+    }
+
+    .top-tab {
+      flex: 1 1 0;
+      min-width: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      border: 1.5px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      padding: 10px 4px;
+      border-radius: 14px;
+      cursor: pointer;
+      white-space: nowrap;
+      box-shadow: var(--shadow);
+      transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .top-tab:active {
+      transform: scale(0.98);
+    }
+
+    .top-tab.active {
+      background: var(--ink);
+      color: var(--surface);
+      border-color: var(--ink);
+    }
+
+    @media (max-width: 340px) {
+      .top-tab {
+        font-size: 12px;
+        padding: 9px 2px;
+        border-radius: 12px;
+      }
+    }
+
     .steps-card {
       background: var(--card);
       border: 1.5px solid var(--border);
@@ -3633,6 +3681,12 @@
       </div>
     </section>
 
+    <div class="top-tabs" id="topSectorTabs" role="tablist" aria-label="상단 분류">
+      <button type="button" class="top-tab active" data-top-tab="all" role="tab" aria-selected="true">전체</button>
+      <button type="button" class="top-tab" data-top-tab="checkin" role="tab" aria-selected="false">✅ 출석체크</button>
+      <button type="button" class="top-tab" data-top-tab="walk" role="tab" aria-selected="false">🚶 걷기</button>
+    </div>
+
     <div class="controls">
       <div class="tabs">
         <button class="tab-btn active" data-filter="all">전체</button>
@@ -3738,7 +3792,7 @@
 
     <section class="sector" id="walkSector">
       <div class="sector-head">
-        <div class="sector-title">🚶 걷기</div>
+        <div class="sector-title">🚶 걷기 <span class="sector-count" id="walkCount">0 / 0</span></div>
       </div>
     <section class="steps-card" id="stepsCard">
       <div class="steps-head">
@@ -4689,6 +4743,8 @@
     let currentFilter = 'all';
     let currentCatFilter = 'all';
     let reorderMode = false;
+    // 상단 분류 탭: 'all'(전체) | 'checkin'(✅ 출석체크) | 'walk'(🚶 걷기)
+    let topTab = 'all';
 
     function getAppsOrder() {
       const raw = localStorage.getItem('apps_order');
@@ -4966,8 +5022,6 @@
     // 평일 전용 앱은 render()가 이 섹션의 그리드(#restingAppsGrid)에 카드로 그리고,
     // 주 1회·10일 구간 완료 앱은 아래 목록(#restingAppsList)에 행으로 그린다.
     let restingOpen = false;
-    // ✅ 출석체크 섹터 접기/펼치기 (기본 펼침)
-    let checkinSectorOpen = true;
 
     function addDaysToDateStr(dateStr, days) {
       const p = String(dateStr).slice(0, 10).split('-').map(Number);
@@ -5879,7 +5933,7 @@
 
       let visibleCount = 0;
       let checkinVisibleCount = 0;
-      let otherVisibleCount = 0;
+      let gridVisibleCount = 0;
       let checkinTotal = 0;
       let checkinDone = 0;
 
@@ -5896,7 +5950,11 @@
           (currentFilter === 'todo' && !done) ||
           (currentFilter === 'done' && done);
         const matchCat = currentCatFilter === 'all' || app.cat === currentCatFilter;
-        const show = !isRestToday && matchStatus && matchCat;
+        // 상단 분류 탭: 전체=한 그리드에 모든 앱, 출석체크=출석체크 앱만, 걷기=앱 카드 숨김
+        const show = topTab === 'checkin'
+          ? (!isRestToday && isCheckinApp)
+          : (topTab === 'walk' ? false : (!isRestToday && matchStatus && matchCat));
+        const goCheckinGrid = topTab === 'checkin' && isCheckinApp;
 
         const def = defMap.get(app.id);
         let card = def ? document.querySelector(`.card[data-id="${app.id}"]`) : null;
@@ -5910,8 +5968,8 @@
           card.style.display = (isRestToday || show) ? '' : 'none';
           if (show) {
             visibleCount++;
-            if (isCheckinApp) checkinVisibleCount++;
-            else otherVisibleCount++;
+            if (goCheckinGrid) checkinVisibleCount++;
+            else gridVisibleCount++;
           }
 
           card.classList.toggle('done', done);
@@ -5937,7 +5995,7 @@
           ensureOrderBtns(card, app.id);
           if (isRestToday && restGrid) {
             restGrid.appendChild(card);
-          } else if (isCheckinApp && checkinGrid) {
+          } else if (goCheckinGrid && checkinGrid) {
             checkinGrid.appendChild(card);
           } else {
             grid.appendChild(card);
@@ -5946,8 +6004,8 @@
           if (!isRestToday && !show) return;
           if (show) {
             visibleCount++;
-            if (isCheckinApp) checkinVisibleCount++;
-            else otherVisibleCount++;
+            if (goCheckinGrid) checkinVisibleCount++;
+            else gridVisibleCount++;
           }
 
           card = document.createElement('div');
@@ -5976,7 +6034,7 @@
           bindCardEvents(card, app.id);
           if (isRestToday && restGrid) {
             restGrid.appendChild(card);
-          } else if (isCheckinApp && checkinGrid) {
+          } else if (goCheckinGrid && checkinGrid) {
             checkinGrid.appendChild(card);
           } else {
             grid.appendChild(card);
@@ -5987,7 +6045,7 @@
       grid.appendChild(emptyMsg);
       if (checkinGrid && checkinEmpty) checkinGrid.appendChild(checkinEmpty);
 
-      // 상단 섹터(🚶 걷기 · ✅ 출석체크 · 그 외) 표시와 개수 갱신
+      // 상단 분류 탭(전체 · ✅ 출석체크 · 🚶 걷기)에 따른 표시 전환
       const walkSector = document.getElementById('walkSector');
       const checkinSector = document.getElementById('checkinSector');
       const otherSector = document.getElementById('otherSector');
@@ -5995,36 +6053,43 @@
       const checkinBody = document.getElementById('checkinBody');
       const checkinCount = document.getElementById('checkinCount');
       const checkinToggle = document.getElementById('checkinToggle');
-      const showWalkSector = currentCatFilter === 'all';
-      const showCheckinSector = currentCatFilter === 'all' || currentCatFilter === '출석체크';
-      const hideCheckinSector = !showCheckinSector || (currentCatFilter === 'all' && checkinTotal === 0);
-      const hideOtherSector = currentCatFilter === '출석체크';
+      const isAllTab = topTab === 'all';
+      const isCheckinTab = topTab === 'checkin';
+      const isWalkTab = topTab === 'walk';
 
-      if (walkSector) walkSector.style.display = showWalkSector ? '' : 'none';
-      if (checkinSector) checkinSector.style.display = hideCheckinSector ? 'none' : '';
-      if (checkinBody) checkinBody.style.display = checkinSectorOpen ? '' : 'none';
+      if (walkSector) walkSector.style.display = isWalkTab ? '' : 'none';
+      if (checkinSector) checkinSector.style.display = isCheckinTab ? '' : 'none';
+      if (otherSector) otherSector.style.display = isAllTab ? '' : 'none';
+      if (otherSectorHead) otherSectorHead.style.display = 'none';
+      if (checkinBody) checkinBody.style.display = '';
       if (checkinCount) {
         checkinCount.textContent = `${checkinDone} / ${checkinTotal}`;
         checkinCount.classList.toggle('all-done', checkinTotal > 0 && checkinDone === checkinTotal);
       }
       if (checkinToggle) {
-        checkinToggle.textContent = checkinSectorOpen ? '접기 ▴' : '펼치기 ▾';
-        checkinToggle.setAttribute('aria-expanded', checkinSectorOpen ? 'true' : 'false');
+        checkinToggle.style.display = 'none';
+        checkinToggle.setAttribute('aria-expanded', 'true');
       }
       if (checkinEmpty) {
-        if (!hideCheckinSector && checkinVisibleCount === 0) {
+        if (isCheckinTab && checkinVisibleCount === 0) {
           checkinEmpty.style.display = '';
-          checkinEmpty.textContent = currentFilter === 'todo'
-            ? '오늘 출석체크를 전부 끝냈어요! 🎉'
-            : (currentFilter === 'done' ? '아직 완료한 출석체크가 없어요.' : '표시할 출석체크 앱이 없어요.');
+          checkinEmpty.textContent = '표시할 출석체크 앱이 없어요.';
         } else {
           checkinEmpty.style.display = 'none';
         }
       }
-      if (otherSector) otherSector.style.display = hideOtherSector ? 'none' : '';
-      if (otherSectorHead) otherSectorHead.style.display = currentCatFilter === 'all' ? '' : 'none';
 
-      if (otherVisibleCount === 0 && !hideOtherSector) {
+      // 전체 탭에서만 보이는 조작 영역(상태 필터·분류 바·추가·월 기록)
+      const controlsEl = document.querySelector('.controls');
+      if (controlsEl) controlsEl.style.display = isAllTab ? '' : 'none';
+      const catBarEl = document.getElementById('catBar');
+      if (catBarEl) catBarEl.style.display = isAllTab ? '' : 'none';
+      const addBoxEl = document.getElementById('addBox');
+      if (addBoxEl) addBoxEl.style.display = isAllTab ? '' : 'none';
+      const monthCardEl = document.querySelector('.month-card');
+      if (monthCardEl) monthCardEl.style.display = isAllTab ? '' : 'none';
+
+      if (isAllTab && gridVisibleCount === 0) {
         emptyMsg.style.display = '';
         emptyMsg.textContent = currentFilter === 'todo'
           ? '오늘 출석체크를 전부 끝냈어요! 🎉'
@@ -6048,11 +6113,17 @@
         if (!defMap.has(a.id) && a.url) needsSync = true;
       });
       const syncBanner = document.getElementById('syncBanner');
-      if (syncBanner) syncBanner.classList.toggle('show', needsSync);
+      if (syncBanner) {
+        syncBanner.classList.toggle('show', needsSync);
+        syncBanner.style.display = isAllTab ? '' : 'none';
+      }
 
       renderSeqBar(apps);
       renderCalendar(apps);
       renderRestingApps();
+      // 🌙 지금은 쉬어요 칸은 전체 탭에서만 보여 준다
+      const restingSection = document.getElementById('restingAppsSection');
+      if (restingSection && !isAllTab) restingSection.style.display = 'none';
     }
 
     function getSeqPassed() {
@@ -6597,13 +6668,28 @@
       });
     }
 
-    const checkinSectorToggle = document.getElementById('checkinToggle');
-    if (checkinSectorToggle) {
-      checkinSectorToggle.addEventListener('click', () => {
-        checkinSectorOpen = !checkinSectorOpen;
-        render();
+    // 상단 분류 탭 전환 (전체 / ✅ 출석체크 / 🚶 걷기)
+    function syncTopTabButtons() {
+      document.querySelectorAll('#topSectorTabs .top-tab').forEach(b => {
+        const on = b.dataset.topTab === topTab;
+        b.classList.toggle('active', on);
+        b.setAttribute('aria-selected', on ? 'true' : 'false');
       });
     }
+
+    document.querySelectorAll('#topSectorTabs .top-tab').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const next = btn.dataset.topTab || 'all';
+        if (next === topTab) return;
+        topTab = next;
+        currentFilter = 'all';
+        currentCatFilter = 'all';
+        reorderMode = false;
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.filter === 'all'));
+        syncTopTabButtons();
+        render();
+      });
+    });
 
     let editingApp = null;
     let editingWeekdayOnly = false;
@@ -7010,6 +7096,11 @@
           } else {
             localStorage.removeItem(todayKey);
           }
+          const walkCountEl = document.getElementById('walkCount');
+          if (walkCountEl) {
+            walkCountEl.textContent = `${doneCount} / ${items.length}`;
+            walkCountEl.classList.toggle('all-done', items.length > 0 && doneCount === items.length);
+          }
         } else {
           subList.style.display = 'none';
           if (body) body.style.display = 'flex';
@@ -7021,6 +7112,11 @@
             body.classList.toggle('done', isDone);
             badge.textContent = isDone ? '완료 ✓' : '미완료';
             sub.textContent = isDone ? '오늘 걸음수 체크 끝났어요' : '아래에 리워드 앱을 추가할 수도 있어요';
+          }
+          const walkCountEl = document.getElementById('walkCount');
+          if (walkCountEl) {
+            walkCountEl.textContent = isDone ? '1 / 1' : '0 / 1';
+            walkCountEl.classList.toggle('all-done', isDone);
           }
         }
       }
